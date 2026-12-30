@@ -116,7 +116,7 @@ thesis-project-AGh/
             └── application.md
 ```
 
-The tree shows the documents only, not supporting image files. The file in `application/round-2` is an application for a different project (2026-ST-01) and is kept as a record.
+The file in `application/round-2` is an application for a different project (2026-ST-01) and is kept as a record.
 
 ## Current Project Status
 

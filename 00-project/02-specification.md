@@ -1556,7 +1556,7 @@ The order follows the risk. A mistake in the timeline core or preview would affe
 | Document | Difference | Resolution |
 |---|---|---|
 | Earlier version of Presentation 1 | Left out user accounts, used a JSON project file, and started Microphone B at +1.5 s | Corrected in the current version. Accounts are official and therefore P0, D-04 replaces the project file, and the shared example uses −1.4 s |
-| Presentation 2 | Uses Microphone A from 0 s, although it starts at 0.8 s | The slide is simplified. The exact example is in Section 4.6 |
+| Earlier version of Presentation 2 | Used Microphone A from 0 s, although it starts at 0.8 s | Corrected in the current version. It now uses the example in Section 4.6 |
 
 ### 18.4 Main risks
 
