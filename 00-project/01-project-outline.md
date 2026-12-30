@@ -334,7 +334,7 @@ The project will be considered successful when:
 9. A reopened project contains exactly the same editing decisions.
 10. Invalid media and failed exports produce meaningful messages, and a failed export never appears as a finished file.
 
-The specification contains the detailed [acceptance criteria](02-specification.md#14-acceptance-criteria).
+The specification contains the detailed [acceptance criteria](02-specification.md#5-functional-requirements).
 
 ### Deliverables
 
