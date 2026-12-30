@@ -188,8 +188,8 @@ File inspection is not named separately in the assignment, but import and valida
 
 | Category | Features | Named in the assignment? |
 |---|---|---|
-| **Enhancements planned with the baseline** | Linking moved files again, export progress and cancellation | No. Needed for reliable reopening and export |
-| **Other usability enhancements** | Waveforms, undo and redo, automatic saving. Smaller preview copies, if tests show they are needed | No |
+| **Enhancements planned with the baseline** | Linking moved files again, export progress and cancellation. Smaller preview copies, if tests show they are needed | No. Needed for reliable reopening, preview and export |
+| **Other usability enhancements** | Waveforms, undo and redo, automatic saving | No |
 | **Optional research extensions** | Synchronisation by cross-correlation | Yes, as optional |
 | | Speaker activity analysis, suggested camera changes, suggested removal of silence | No |
 | **Future extensions** | Several videos on screen, non-identifying face tracking for framing, subtitles, social-media presets, audio effects beyond gain | Yes, as optional |
