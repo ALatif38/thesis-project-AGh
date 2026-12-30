@@ -212,7 +212,7 @@ These business rules are the core of the project. Preview, validation and render
 | **BR-05** | A source with offset `O` and duration `D` covers project time `[O, O + D)`. Outside this range it has no content. |
 | **BR-06** | The offset belongs to the media source. All streams in one file move together, because they share its clock. |
 | **BR-07** | Project time starts at 0. The project covers `[0, P)`. By default, `P` is the latest end of any source. The user may set an earlier end. |
-| **BR-08** | Moving the zero point by `Δ` subtracts `Δ` from every offset and every decision, so existing edits stay on the same moments. |
+| **BR-08** | Moving the zero point by `Δ` subtracts `Δ` from every offset, every decision and a project end set by the user, so existing edits stay on the same moments. |
 
 **Before a source starts.** If the project clock is at 2 s and a source has offset +3.2 s, the formula gives −1.2 s. The source has no content there and cannot be used.
 
@@ -800,7 +800,7 @@ A project can be saved and reopened (UC-13) at any point.
 |---|---|
 | **Goal** | Recover without losing work |
 | **Precondition** | An export is running |
-| **Trigger** | FFmpeg fails, the check fails, or the user cancels |
+| **Trigger** | FFmpeg, the check or the final rename fails, or the user cancels |
 | **Requirements** | FR-10.5, FR-10.7, FR-12.5, BR-27 |
 
 1. The application stops FFmpeg if it is still running.
@@ -992,7 +992,7 @@ The application does not choose another camera on its own, because the video wou
 | **E-10** | Missing recording | V-01 | File name and last known path | Keep all decisions | Relink the file (UC-14) |
 | **E-11** | FFmpeg or FFprobe missing | Check at start and before use | Which functions are unavailable | Editing and saving still work | Repair the installation |
 | **E-12** | Not enough disk space, or destination not writable | V-13, or during rendering | Required and available space, or the folder | Do not start, or stop and remove the temporary file | Free space or choose another folder |
-| **E-13** | Rendering failed | FFmpeg exit code or output check | A readable reason, with technical details on request | Remove the temporary file, keep the project | Correct the cause and export again |
+| **E-13** | Rendering failed | FFmpeg exit code, output check or final rename | A readable reason, with technical details on request | Remove the temporary file, keep the project | Correct the cause and export again |
 | **E-14** | Export cancelled | User action | "Export cancelled" | Stop FFmpeg, remove the temporary file | Start again at any time |
 | **E-15** | Unknown newer project version | Format version | Which application version is needed | Do not open or change the project | Update the application |
 | **E-16** | Saving failed | Database error | "The project was not saved" and the reason | Keep the last saved version and the open edits | Solve the cause and save again |
@@ -1234,7 +1234,7 @@ stateDiagram-v2
   Rendering --> RenderingFailed: error
   Rendering --> Cancelled: user cancels
   Verifying --> Completed: file is correct
-  Verifying --> RenderingFailed: file is incomplete
+  Verifying --> RenderingFailed: file is incomplete or cannot be renamed
   Completed --> [*]
   ValidationFailed --> [*]
   RenderingFailed --> [*]
@@ -1299,7 +1299,7 @@ A combination becomes *supported* only after it passes import, preview and expor
 
 - Sources with different resolutions, frame rates or sample rates are converted to the output profile.
 - Recordings with a variable frame rate are converted by time, not by frame number.
-- Mono microphones are placed equally in both stereo channels.
+- Mono microphones are copied to both stereo channels at unchanged level. This must be set explicitly for export, because FFmpeg and Web Audio do not use the same default level when they convert mono to stereo. TC-22 checks the result.
 - The licence of FFmpeg depends on the build. A build with the H.264 encoder libx264 falls under the GPL [11]. This must be documented when the application is packaged.
 
 ### 13.4 Performance limits
@@ -1387,7 +1387,7 @@ One frame is proposed because the picture cannot change at a finer step. Results
 | **TC-06** | FR-04 | Two sources | Assign, reassign, delete participant | Decisions unchanged, source unassigned | I |
 | **TC-07** | FR-05, BR-03 | Offsets +3.2 s and −1.4 s | Calculate at 10.0 s | 6.8 s and 11.4 s | U |
 | **TC-08** | BR-05 | Offset +3.2 s | Request 2.0 s, and exactly 3.2 s | No content, then source time 0 | U |
-| **TC-09** | BR-08 | Example | Move zero point by 2 s | Source time of every decision is unchanged | U |
+| **TC-09** | BR-08 | Example | Move the zero point 2 s earlier (`Δ` = −2 s) | Source time of every decision is unchanged | U |
 | **TC-10** | BR-09 | A `[0, 10)`, B `[10, 20)` | Request 10 s | Only B is active | U |
 | **TC-11** | BR-10 | Any project | Enter `[5, 5)` and `[8, 5)` | Both are refused | U |
 | **TC-12** | FR-06, BR-14 | 30 s project | Cut `[12, 18)` | 24 s. Project time 20 s becomes 14 s | U |
@@ -1400,7 +1400,7 @@ One frame is proposed because the picture cannot change at a finer step. Results
 | **TC-19** | V-08 | Example | Select Microphone A from 0 s | Error for `[0, 0.8)` | U |
 | **TC-20** | FR-07.1 to FR-07.4 | Example | Export and measure tones | Both tones present, the second changed by −3 dB | M |
 | **TC-21** | FR-07.5 | One stream selected | Select it again | It is heard only once | U, I |
-| **TC-22** | FR-07.6 | Two equal streams | Compare preview and export level | Same level, no automatic reduction | M |
+| **TC-22** | FR-07.6 | Two equal mono streams | Compare preview and export level | Same level, no automatic reduction | M |
 | **TC-23** | FR-08.4, FR-08.5 | Grid picture | Set default and override | Correct area in preview and export | M |
 | **TC-24** | FR-09 | Example | Play across the cut and jump to 20 s | Cut is skipped. Correct sources are active | E, M |
 | **TC-25** | FR-09.4 | TC-17 | Preview at 25 s | Message instead of a picture | E |
@@ -1417,6 +1417,7 @@ One frame is proposed because the picture cannot change at a finer step. Results
 | **TC-36** | FR-12.3 | Project with errors | Save and reopen | Draft and errors are restored | I |
 | **TC-37** | FR-12.6 | Moved recording | Relink | All decisions are kept | I |
 | **TC-38** | BR-01 | Checksums taken | Complete workflow | All recordings are unchanged | E |
+| **TC-39** | FR-12.1, FR-12.2, FR-12.4 | Example, with one fault at a time for V-01 to V-13 | Validate for both output types | Each fault gives the error, warning or no message listed in Section 8.1, with its source or interval | U, I |
 
 ### 15.5 Traceability
 
@@ -1441,7 +1442,7 @@ One frame is proposed because the picture cannot change at a finer step. Results
 | Persistent project metadata | FR-11.1 | UC-13 | TC-33, TC-34 |
 | Persistent synchronisation data | FR-11.2, FR-11.3 | UC-13 | TC-33 |
 | Persistent editing decisions | FR-11.2, FR-11.3 | UC-13 | TC-33, TC-35, TC-36 |
-| Validation | FR-12.1 to FR-12.4 | UC-12 | TC-15, TC-17 to TC-19 |
+| Validation | FR-12.1 to FR-12.4 | UC-12 | TC-15, TC-17 to TC-19, TC-39 |
 | Error handling | FR-10.5, FR-12 | UC-12, UC-14, UC-17 | TC-05, TC-29 to TC-32, TC-37 |
 
 | Official research requirement | Where it is addressed |
