@@ -30,13 +30,12 @@ Where feasible, I would like to investigate signal-based automatic synchronisati
 
 Through this project, I aim to strengthen my knowledge of:
 
-- Software engineering and application architecture.
-- Audio and video processing.
-- Multimedia synchronisation.
-- Persistent data management.
-- Timeline-based editing systems.
-- User-interface development.
-- Software validation and testing.
+- Application architecture, by keeping the timeline rules separate from the interface, storage, and media processing.
+- Audio and video processing, including media inspection, mixing, framing, and encoding.
+- Multimedia synchronisation, by relating independent recordings to one shared project clock.
+- Persistent data management, so that a saved project can be restored with all its editing decisions.
+- User-interface design for timeline editing by users with limited video-editing experience.
+- Software validation and testing, using recordings for which the correct result is known in advance.
 
 ## Project Objectives
 
@@ -46,7 +45,7 @@ The main objective is to develop a desktop application that enables users to:
 - Import audio and video recordings from multiple sources.
 - Access usable audio streams embedded in video recordings.
 - Assign media sources to individual participants.
-- Synchronise recordings using a common project timeline.
+- Synchronise recordings manually using a common zero point and a shared project timeline.
 - Remove unwanted sections of recorded conversations non-destructively.
 - Select visible video tracks and audible audio tracks.
 - Mix multiple audio tracks with adjustable gain.
