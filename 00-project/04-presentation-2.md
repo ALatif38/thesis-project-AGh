@@ -9,43 +9,54 @@ table-scale: 98%
 ---
 
 <!-- @slide Title -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
+<!-- @layout AB -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
 
-<!-- @gap 5 -->
+<!-- @gap 8 -->
 
-<!-- @scale 165% -->
+<!-- @scale 140% -->
 # Multitrack Podcast Video Editor
 
 <!-- @scale 120% -->
 Technical specification and initial implementation proposal
 
-<!-- @gap 3 -->
+<!-- @gap 5 -->
+
+**Abdellatif Rabah Gherbi** · Neptun AM0MKL
+
+Supervisor: Gergely Laborci
+
+Project 2026-LG-01 · Presentation 2
+
+***
+
+<!-- @set-align left -->
+
+<!-- @gap 8 -->
 
 ```mermaid
+%%{init: {"block": {"padding": 11.3}}}%%
 block-beta
   columns 24
-  b1["Camera A"]:6 b2["Camera B"]:6 b3["Mic A"]:6 b4["Mic B"]:6
+  b1["Camera A"]:18 space:6
+  space:4 b2["Camera B"]:20
+  space:2 b3["Mic A"]:18 space:4
+  b4["Mic B"]:22 space:2
   b5["One edited episode"]:24
-  classDef camA fill:#6CC5BC,stroke:#6CC5BC,color:#161D27
-  classDef camB fill:#AB9DEB,stroke:#AB9DEB,color:#161D27
-  classDef micA fill:#E0B36A,stroke:#E0B36A,color:#161D27
-  classDef micB fill:#DF95B6,stroke:#DF95B6,color:#161D27
-  classDef key fill:#27405F,stroke:#8FB8E8,color:#E4E9EF
+  classDef camA fill:#6CC5BC,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef camB fill:#AB9DEB,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef micA fill:#E0B36A,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef micB fill:#DF95B6,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef key fill:#22334A,stroke:#8FB8E8,color:#CFE2F8,rx:7px,ry:7px
   class b1 camA
   class b2 camB
   class b3 micA
   class b4 micB
   class b5 key
 ```
-
-<!-- @gap 3 -->
-
-**Abdellatif Rabah Gherbi** · Neptun AM0MKL
-
-Supervisor: Gergely Laborci · Project 2026-LG-01 · Presentation 2
 
 <!-- Speaker notes
 Hello, my name is Abdellatif Rabah Gherbi, and my project is the Multitrack Podcast Video Editor. My supervisor is Gergely Laborci.
@@ -58,32 +69,44 @@ One thing to keep in mind: the project is in the planning stage. Everything I sh
 ---
 
 <!-- @slide Problem -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
 
 # One conversation, four separate clocks
 
+<!-- @color slate -->
 Each device starts at a different moment, so 10 seconds in one file is not 10 seconds in another.
+
+<!-- @color reset -->
 
 <!-- @gap 3 -->
 
 ```mermaid
+%%{init: {"block": {"padding": 4.3}}}%%
 block-beta
-  columns 80
-  space:7 b1["Camera A starts at 0.0 s"]:70 space:3
-  space:23 b2["Camera B starts at +3.2 s"]:57
-  space:11 b3["Mic A starts at +0.8 s"]:64 space:5
-  b4["Mic B starts at −1.4 s"]:78 space:2
-  classDef camA fill:#6CC5BC,stroke:#6CC5BC,color:#161D27
-  classDef camB fill:#AB9DEB,stroke:#AB9DEB,color:#161D27
-  classDef micA fill:#E0B36A,stroke:#E0B36A,color:#161D27
-  classDef micB fill:#DF95B6,stroke:#DF95B6,color:#161D27
-  class b1 camA
-  class b2 camB
-  class b3 micA
-  class b4 micB
+  columns 94
+  b1["Camera A"]:14 space:7 b2["starts at 0.0 s"]:70 space:3
+  b3["Camera B"]:14 space:23 b4["starts at +3.2 s"]:57
+  b5["Mic A"]:14 space:11 b6["starts at +0.8 s"]:64 space:5
+  b7["Mic B"]:14 b8["starts at −1.4 s"]:78 space:2
+  classDef camA fill:#6CC5BC,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef camB fill:#AB9DEB,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef micA fill:#E0B36A,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef micB fill:#DF95B6,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef lA fill:#0F172A,stroke:#0F172A,color:#6CC5BC
+  classDef lB fill:#0F172A,stroke:#0F172A,color:#AB9DEB
+  classDef lC fill:#0F172A,stroke:#0F172A,color:#E0B36A
+  classDef lD fill:#0F172A,stroke:#0F172A,color:#DF95B6
+  class b1 lA
+  class b2 camA
+  class b3 lB
+  class b4 camB
+  class b5 lC
+  class b6 micA
+  class b7 lD
+  class b8 micB
 ```
 
 <!-- @gap 3 -->
@@ -104,7 +127,7 @@ The whole design follows from solving this one problem. First, let me set the sc
 ---
 
 <!-- @slide Scope -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
@@ -113,15 +136,40 @@ The whole design follows from solving this one problem. First, let me set the sc
 
 <!-- @gap 2 -->
 
-| Required | Optional, after the baseline | Not part of the project |
-| :--- | :--- | :--- |
-| Accounts, projects, participants | Automatic synchronization | Intros and outros |
-| Import, including audio inside video | Several videos on screen | Motion graphics |
-| Manual synchronization and cuts | Fades and other audio effects | Commercial distribution |
-| Camera choice, pan and zoom | Camera and silence suggestions | |
-| Audio mixing with gain | Face tracking without identification | |
-| Preview, video and voice export | Subtitles, social media presets | |
-| Saving, validation and clear errors | | |
+<!-- @columns 3 3 -->
+
+### _Required_
+
+- Accounts and projects
+- Participants
+- Import, with audio inside video
+- Manual sync and cuts
+- Camera choice, pan and zoom
+- Audio mixing with gain
+- Interactive preview
+- Video and voice-only export
+- Saving, validation, clear errors
+
+<!-- @col-break -->
+
+### _Optional, after the baseline_
+
+- Automatic synchronization
+- Several videos on screen
+- Fades and other audio effects
+- Camera and silence suggestions
+- Face tracking, no identification
+- Subtitles, social media presets
+
+<!-- @col-break -->
+
+### _Not part of the project_
+
+- Intros and outros
+- Motion graphics
+- Commercial distribution
+
+<!-- @columns -->
 
 <!-- @gap 2 -->
 
@@ -132,7 +180,7 @@ On the left is the required scope from the official assignment. A user signs in,
 
 One point has changed since I first presented this project. That version left user accounts out. The assignment requires them, so they are now part of the required scope, and I have revised my first presentation to match.
 
-In the middle are optional extensions. Some are named in the assignment, and the editing suggestions are my own idea. I will only start them when the required part works.
+Next to it are optional extensions. Some are named in the assignment, and the editing suggestions are my own idea. I will only start them when the required part works.
 
 The project is a focused podcast editor. It does not try to replace a professional editing suite. Here is how I imagine it on screen.
 -->
@@ -140,47 +188,61 @@ The project is a focused podcast editor. It does not try to replace a profession
 ---
 
 <!-- @slide Interface -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
 
 # Proposed interface: everything on one screen
 
+<!-- @color slate -->
 Design concept, not a screenshot. The playhead is at 20.0 s.
 
-<!-- @gap 2 -->
+<!-- @color reset -->
 
 ```mermaid
+%%{init: {"block": {"padding": 2.3}}}%%
 block-beta
-  columns 90
-  b1["People and media"]:20 space:1 b2["Preview"]:44 space:1 b3["Framing, sound, export"]:24
-  b4["Host: Camera A"]:20 space:1 b5["Picture from Camera B"]:44 space:1 b6["Pan, zoom 1.2×"]:24
-  b7["Host: Mic A"]:20 space:1 b8["Play / Pause"]:44 space:1 b9["Mic A gain: 0 dB"]:24
-  b10["Guest: Camera B"]:20 space:1 b11["Project 20.0 s, output 14.0 s"]:44 space:1 b12["Mic B gain: −3 dB"]:24
-  b13["Guest: Mic B"]:20 space:1 b14["No errors found"]:44 space:1 b15["Export video / voice"]:24
-  b16["Timeline"]:15 space:75
-  b17["Picture"]:15 b18["Camera A"]:30 b19["cut"]:15 b20["Camera B"]:15 b21["Camera A"]:15
-  b22["Mic A"]:15 space:2 b23["0 dB"]:28 b24["cut"]:15 b25["0 dB"]:30
-  b26["Mic B"]:15 b27["not used"]:15 b28["−3 dB"]:15 b29["cut"]:15 b30["−3 dB"]:30
-  classDef camA fill:#6CC5BC,stroke:#6CC5BC,color:#161D27
-  classDef camB fill:#AB9DEB,stroke:#AB9DEB,color:#161D27
-  classDef micA fill:#E0B36A,stroke:#E0B36A,color:#161D27
-  classDef micB fill:#DF95B6,stroke:#DF95B6,color:#161D27
-  classDef cut fill:#3A2B33,stroke:#EC9088,color:#F2A79F
-  classDef box fill:#243040,stroke:#55657A,color:#E4E9EF
-  classDef key fill:#27405F,stroke:#8FB8E8,color:#E4E9EF
+  columns 93
+  b1["People and media"]:20 space:2 b2["Preview"]:45 space:2 b3["Framing, sound, export"]:24
+  b4["Host: Camera A"]:20 space:2 b5["Picture from Camera B"]:45 space:2 b6["Pan, zoom 1.2×"]:24
+  b7["Host: Mic A"]:20 space:2 b8["Play / Pause"]:45 space:2 b9["Mic A gain: 0 dB"]:24
+  b10["Guest: Camera B"]:20 space:2 b11["Project 20.0 s, output 14.0 s"]:45 space:2 b12["Mic B gain: −3 dB"]:24
+  b13["Guest: Mic B"]:20 space:2 b14["No errors found"]:45 space:2 b15["Export video / voice"]:24
+  b16["Timeline"]:12 b17["0 s"]:6 space:9 b18["6 s"]:6 space:9 b19["12 s"]:6 space:9 b20["18 s"]:6 space:9 b21["24 s"]:6 space:9 b22["30 s"]:6
+  b23["Picture"]:15 b24["Camera A"]:30 b25["cut"]:15 b26["Camera B"]:15 b27["Camera A"]:15 space:3
+  b28["Mic A"]:15 space:2 b29["0 dB"]:28 b30["cut"]:15 b31["0 dB"]:30 space:3
+  b32["Mic B"]:15 space:15 b33["−3 dB"]:15 b34["cut"]:15 b35["−3 dB"]:30 space:3
+  classDef camA fill:#6CC5BC,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef camB fill:#AB9DEB,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef micA fill:#E0B36A,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef micB fill:#DF95B6,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef cut fill:#33272F,stroke:#EC9088,color:#EC9088,stroke-dasharray:6 5,rx:7px,ry:7px
+  classDef box fill:#1E293B,stroke:#3B4A5E,color:#E4E9EF,rx:7px,ry:7px
+  classDef soft fill:#1E293B,stroke:#0F172A,stroke-width:3px,color:#9DABBA,rx:7px,ry:7px
+  classDef key fill:#22334A,stroke:#8FB8E8,color:#CFE2F8,rx:7px,ry:7px
   classDef head fill:#0F172A,stroke:#0F172A,color:#9DABBA
-  classDef ok fill:#24453A,stroke:#83CBA2,color:#E4E9EF
-  class b1,b2,b3,b16 head
-  class b4,b18,b21 camA
-  class b5,b10,b20 camB
-  class b6,b8,b9,b11,b12,b17,b22,b26,b27 box
-  class b7,b23,b25 micA
-  class b13,b28,b30 micB
+  classDef lab fill:#0F172A,stroke:#0F172A,color:#E4E9EF
+  classDef lA fill:#0F172A,stroke:#0F172A,color:#6CC5BC
+  classDef lB fill:#0F172A,stroke:#0F172A,color:#AB9DEB
+  classDef lC fill:#0F172A,stroke:#0F172A,color:#E0B36A
+  classDef lD fill:#0F172A,stroke:#0F172A,color:#DF95B6
+  classDef ok fill:#1F3A33,stroke:#83CBA2,color:#A9DDBF,rx:7px,ry:7px
+  class b1,b2,b3,b16,b17,b18,b19,b20,b21,b22 head
+  class b4 lA
+  class b5,b26 camB
+  class b6,b9,b12 box
+  class b7,b28 lC
+  class b8,b11 soft
+  class b10 lB
+  class b13,b32 lD
   class b14 ok
   class b15 key
-  class b19,b24,b29 cut
+  class b23 lab
+  class b24,b27 camA
+  class b25,b30,b34 cut
+  class b29,b31 micA
+  class b33,b35 micB
 ```
 
 <!-- @gap 1 -->
@@ -202,7 +264,7 @@ I will use this same 30-second example in the rest of the presentation. Now let 
 ---
 
 <!-- @slide Architecture -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
@@ -212,6 +274,7 @@ I will use this same 30-second example in the rest of the presentation. Now let 
 <!-- @gap 3 -->
 
 ```mermaid
+%%{init: {"block": {"padding": 5.6}}}%%
 block-beta
   columns 40
   b1["Interface process"]:10 space:5 b2["Main process"]:10 space:5 b3["On the computer"]:10
@@ -220,8 +283,8 @@ block-beta
   b12["Timeline core, shared by both processes"]:25 space:5 b13["Recordings, only read"]:10
   b6 --> b7
   b10 --> b11
-  classDef box fill:#243040,stroke:#55657A,color:#E4E9EF
-  classDef key fill:#27405F,stroke:#8FB8E8,color:#E4E9EF
+  classDef box fill:#1E293B,stroke:#3B4A5E,color:#E4E9EF,rx:7px,ry:7px
+  classDef key fill:#22334A,stroke:#8FB8E8,color:#CFE2F8,rx:7px,ry:7px
   classDef head fill:#0F172A,stroke:#0F172A,color:#9DABBA
   class b1,b2,b3,b5,b9 head
   class b4,b6,b7,b8,b10,b11,b13 box
@@ -230,21 +293,21 @@ block-beta
 
 <!-- @gap 3 -->
 
-<!-- @columns 3 4 -->
+<!-- @columns 3 3 -->
 
-### Safe bridge
+### _Safe bridge_
 
 The interface gets no direct file access. It sends a small set of requests, and the main process checks each one.
 
 <!-- @col-break -->
 
-### Timeline core
+### _Timeline core_
 
 Holds the rules for offsets, cuts, selections, gain, framing and validation. Plain TypeScript, with no interface or FFmpeg code inside.
 
 <!-- @col-break -->
 
-### Recordings
+### _Recordings_
 
 FFprobe and FFmpeg run as separate programs. The design uses the originals only as input. Checksum tests will confirm this.
 
@@ -265,7 +328,7 @@ Next, why I chose these technologies.
 ---
 
 <!-- @slide Desktop framework -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
@@ -283,7 +346,7 @@ Next, why I chose these technologies.
 
 <!-- @gap 1 -->
 
-### Proposed choice: Electron
+### _Proposed choice: Electron_
 
 The preview depends on how the browser engine plays media. One known version removes one cause of differences between computers, but hardware decoding can still differ.
 
@@ -302,7 +365,7 @@ The larger download is the price, and I think it is acceptable here.
 ---
 
 <!-- @slide Media engines -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
@@ -339,7 +402,7 @@ This comparison is based on documentation. I have not measured these options mys
 ---
 
 <!-- @slide Media formats -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
@@ -358,21 +421,21 @@ This comparison is based on documentation. I have not measured these options mys
 
 <!-- @gap 2 -->
 
-<!-- @columns 3 4 -->
+<!-- @columns 3 3 -->
 
-### Can it be imported?
+### _Can it be imported?_
 
 FFprobe must read the file and FFmpeg must decode it. The file extension alone proves nothing.
 
 <!-- @col-break -->
 
-### Can it be previewed?
+### _Can it be previewed?_
 
 The browser engine must play it too. If not, a preview copy is needed.
 
 <!-- @col-break -->
 
-### Tested so far: none
+### _Tested so far: none_
 
 A format is called supported only after import, preview and export tests.
 
@@ -395,7 +458,7 @@ I will call a format supported only when import, preview and export have all pas
 ---
 
 <!-- @slide Time model -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
@@ -404,7 +467,7 @@ I will call a format supported only when import, preview and export have all pas
 
 <!-- @gap 3 -->
 
-## source time = project time − offset
+## _source time = project time − offset_
 
 <!-- @gap 3 -->
 
@@ -434,54 +497,58 @@ Once every file follows this rule, a cut only needs to be described once. But wh
 ---
 
 <!-- @slide Manual synchronization -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
 
 # Manual synchronization: line up one shared sound
 
+<!-- @color slate -->
 One clap, recorded by both cameras
 
-<!-- @gap 2 -->
+<!-- @color reset -->
 
 ```mermaid
+%%{init: {"block": {"padding": 9.3}}}%%
 block-beta
   columns 45
-  b1["Reference"]:8 b2["Camera A"]:25 b3["clap"]:3 b4["at 10.0 s"]:9
-  b5["Before"]:8 b6["Camera B, offset 0"]:17 b7["clap"]:3 b8["at 6.8 s"]:17
-  b9["After"]:8 space:8 b10["Camera B, offset +3.2 s"]:17 b11["clap"]:3 b12["at 10.0 s"]:9
-  classDef camA fill:#6CC5BC,stroke:#6CC5BC,color:#161D27
-  classDef camB fill:#AB9DEB,stroke:#AB9DEB,color:#161D27
-  classDef box fill:#243040,stroke:#55657A,color:#E4E9EF
-  classDef key fill:#27405F,stroke:#8FB8E8,color:#E4E9EF
-  class b1,b5,b9 box
+  b1["Camera A"]:8 b2["reference"]:25 b3["clap"]:3 b4["at 10.0 s"]:9
+  b5["Camera B"]:8 b6["before, offset 0"]:17 b7["clap"]:3 b8["at 6.8 s"]:17
+  b9["Camera B"]:8 space:8 b10["after, offset +3.2 s"]:17 b11["clap"]:3 b12["at 10.0 s"]:9
+  classDef camA fill:#6CC5BC,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef camB fill:#AB9DEB,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef key fill:#22334A,stroke:#8FB8E8,color:#CFE2F8,rx:7px,ry:7px
+  classDef lA fill:#0F172A,stroke:#0F172A,color:#6CC5BC
+  classDef lB fill:#0F172A,stroke:#0F172A,color:#AB9DEB
+  class b1 lA
   class b2,b4 camA
   class b3,b7,b11 key
+  class b5,b9 lB
   class b6,b8,b10,b12 camB
 ```
 
 <!-- @gap 2 -->
 
-## offset = 10.0 − 6.8 = +3.2 s
+## _offset = 10.0 − 6.8 = +3.2 s_
 
 <!-- @gap 2 -->
 
-<!-- @columns 3 4 -->
+<!-- @columns 3 3 -->
 
-### 1. Choose a reference
+### _1. Choose a reference_
 
 One recording stays in place. The user finds a clap or another sound that both devices recorded.
 
 <!-- @col-break -->
 
-### 2. Move the other one
+### _2. Move the other one_
 
 The user drags it until the claps line up, or enters the offset as a number. Waveforms make the clap easier to see.
 
 <!-- @col-break -->
 
-### 3. Listen and confirm
+### _3. Listen and confirm_
 
 Both play together. The user corrects the offset if needed and keeps it only when it sounds right.
 
@@ -502,58 +569,71 @@ At the end the user plays both recordings together and corrects the offset if so
 ---
 
 <!-- @slide Global cut -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
 
 # One cut shortens every track together
 
+<!-- @color slate -->
 Removing 12 s to 18 s from a 30-second conversation
 
-<!-- @gap 2 -->
+<!-- @color reset -->
 
 ```mermaid
+%%{init: {"block": {"padding": 4.2}}}%%
 block-beta
-  columns 90
-  b1["Camera A"]:15 b2["0 to 12 s"]:30 b3["removed"]:15 b4["18 to 30 s"]:30
-  b5["Camera B"]:15 space:8 b6["3.2 to 12 s"]:22 b7["removed"]:15 b8["18 to 30 s"]:30
-  b9["Mic A"]:15 space:2 b10["0.8 to 12 s"]:28 b11["removed"]:15 b12["18 to 30 s"]:30
-  b13["Mic B"]:15 b14["0 to 12 s"]:30 b15["removed"]:15 b16["18 to 30 s"]:30
-  b17["Output"]:15 b18["0 to 12 s"]:30 b19["12 to 24 s"]:30 space:15
-  classDef camA fill:#6CC5BC,stroke:#6CC5BC,color:#161D27
-  classDef camB fill:#AB9DEB,stroke:#AB9DEB,color:#161D27
-  classDef micA fill:#E0B36A,stroke:#E0B36A,color:#161D27
-  classDef micB fill:#DF95B6,stroke:#DF95B6,color:#161D27
-  classDef cut fill:#3A2B33,stroke:#EC9088,color:#F2A79F
-  classDef box fill:#243040,stroke:#55657A,color:#E4E9EF
-  classDef key fill:#27405F,stroke:#8FB8E8,color:#E4E9EF
-  class b1,b5,b9,b13 box
-  class b2,b4 camA
-  class b3,b7,b11,b15 cut
-  class b6,b8 camB
-  class b10,b12 micA
-  class b14,b16 micB
-  class b17,b18,b19 key
+  columns 93
+  b1["Project"]:12 b2["0 s"]:6 space:9 b3["6 s"]:6 space:9 b4["12 s"]:6 space:9 b5["18 s"]:6 space:9 b6["24 s"]:6 space:9 b7["30 s"]:6
+  b8["Camera A"]:15 b9["0 to 12 s"]:30 b10["removed"]:15 b11["18 to 30 s"]:30 space:3
+  b12["Camera B"]:15 space:8 b13["3.2 to 12 s"]:22 b14["removed"]:15 b15["18 to 30 s"]:30 space:3
+  b16["Mic A"]:15 space:2 b17["0.8 to 12 s"]:28 b18["removed"]:15 b19["18 to 30 s"]:30 space:3
+  b20["Mic B"]:15 b21["0 to 12 s"]:30 b22["removed"]:15 b23["18 to 30 s"]:30 space:3
+  b24["Output"]:15 b25["0 to 12 s"]:30 b26["12 to 24 s"]:30 space:18
+  classDef camA fill:#6CC5BC,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef camB fill:#AB9DEB,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef micA fill:#E0B36A,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef micB fill:#DF95B6,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef cut fill:#33272F,stroke:#EC9088,color:#EC9088,stroke-dasharray:6 5,rx:7px,ry:7px
+  classDef key fill:#22334A,stroke:#8FB8E8,color:#CFE2F8,rx:7px,ry:7px
+  classDef head fill:#0F172A,stroke:#0F172A,color:#9DABBA
+  classDef lab fill:#0F172A,stroke:#0F172A,color:#E4E9EF
+  classDef lA fill:#0F172A,stroke:#0F172A,color:#6CC5BC
+  classDef lB fill:#0F172A,stroke:#0F172A,color:#AB9DEB
+  classDef lC fill:#0F172A,stroke:#0F172A,color:#E0B36A
+  classDef lD fill:#0F172A,stroke:#0F172A,color:#DF95B6
+  class b1,b2,b3,b4,b5,b6,b7 head
+  class b8 lA
+  class b9,b11 camA
+  class b10,b14,b18,b22 cut
+  class b12 lB
+  class b13,b15 camB
+  class b16 lC
+  class b17,b19 micA
+  class b20 lD
+  class b21,b23 micB
+  class b24 lab
+  class b25,b26 key
 ```
 
 <!-- @gap 2 -->
 
-<!-- @columns 3 4 -->
+<!-- @columns 3 3 -->
 
-### 30 − 6 = 24 s
+### _30 − 6 = 24 s_
 
 The episode is six seconds shorter.
 
 <!-- @col-break -->
 
-### 20 s becomes 14 s
+### _20 s becomes 14 s_
 
 The same moment has a new time in the output.
 
 <!-- @col-break -->
 
-### Files stay the same
+### _Files stay the same_
 
 The cut applies to all tracks, but no recording is changed.
 
@@ -576,55 +656,68 @@ Nothing is deleted from the recordings. The cut is only a decision.
 ---
 
 <!-- @slide Edit decisions -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
 
 # An edit is a list of decisions on the timeline
 
+<!-- @color slate -->
 The decisions behind the editing view, in the same 30-second example
 
-<!-- @gap 2 -->
+<!-- @color reset -->
 
 ```mermaid
+%%{init: {"block": {"padding": 4.2}}}%%
 block-beta
-  columns 90
-  b1["Picture"]:15 b2["Camera A"]:30 b3["cut"]:15 b4["Camera B"]:15 b5["Camera A"]:15
-  b6["Framing"]:15 b7["default"]:30 b8["cut"]:15 b9["zoom 1.2×"]:15 b10["default"]:15
-  b11["Mic A"]:15 space:2 b12["0 dB, from 0.8 s"]:28 b13["cut"]:15 b14["0 dB"]:30
-  b15["Mic B"]:15 b16["not used"]:15 b17["−3 dB"]:15 b18["cut"]:15 b19["−3 dB"]:30
-  classDef camA fill:#6CC5BC,stroke:#6CC5BC,color:#161D27
-  classDef camB fill:#AB9DEB,stroke:#AB9DEB,color:#161D27
-  classDef micA fill:#E0B36A,stroke:#E0B36A,color:#161D27
-  classDef micB fill:#DF95B6,stroke:#DF95B6,color:#161D27
-  classDef cut fill:#3A2B33,stroke:#EC9088,color:#F2A79F
-  classDef box fill:#243040,stroke:#55657A,color:#E4E9EF
-  class b1,b6,b7,b10,b11,b15,b16 box
-  class b2,b5 camA
-  class b3,b8,b13,b18 cut
-  class b4,b9 camB
-  class b12,b14 micA
-  class b17,b19 micB
+  columns 93
+  space:12 b1["0 s"]:6 space:9 b2["6 s"]:6 space:9 b3["12 s"]:6 space:9 b4["18 s"]:6 space:9 b5["24 s"]:6 space:9 b6["30 s"]:6
+  b7["Picture"]:15 b8["Camera A"]:30 b9["cut"]:15 b10["Camera B"]:15 b11["Camera A"]:15 space:3
+  b12["Framing"]:15 b13["default"]:30 b14["cut"]:15 b15["zoom 1.2×"]:15 b16["default"]:15 space:3
+  b17["Mic A"]:15 space:2 b18["0 dB, from 0.8 s"]:28 b19["cut"]:15 b20["0 dB"]:30 space:3
+  b21["Mic B"]:15 space:15 b22["−3 dB"]:15 b23["cut"]:15 b24["−3 dB"]:30 space:3
+  classDef camA fill:#6CC5BC,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef camB fill:#AB9DEB,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef micA fill:#E0B36A,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef micB fill:#DF95B6,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef cut fill:#33272F,stroke:#EC9088,color:#EC9088,stroke-dasharray:6 5,rx:7px,ry:7px
+  classDef box fill:#1E293B,stroke:#3B4A5E,color:#E4E9EF,rx:7px,ry:7px
+  classDef soft fill:#1E293B,stroke:#0F172A,stroke-width:3px,color:#9DABBA,rx:7px,ry:7px
+  classDef head fill:#0F172A,stroke:#0F172A,color:#9DABBA
+  classDef lab fill:#0F172A,stroke:#0F172A,color:#E4E9EF
+  classDef lC fill:#0F172A,stroke:#0F172A,color:#E0B36A
+  classDef lD fill:#0F172A,stroke:#0F172A,color:#DF95B6
+  class b1,b2,b3,b4,b5,b6 head
+  class b7,b12 lab
+  class b8,b11 camA
+  class b9,b14,b19,b23 cut
+  class b10 camB
+  class b13,b16 soft
+  class b15 box
+  class b17 lC
+  class b18,b20 micA
+  class b21 lD
+  class b22,b24 micB
 ```
 
 <!-- @gap 2 -->
 
-<!-- @columns 3 4 -->
+<!-- @columns 3 3 -->
 
-### Picture
+### _Picture_
 
 A video needs exactly one camera at every moment that is kept
 
 <!-- @col-break -->
 
-### Sound
+### _Sound_
 
 Any number of voices together, each with its own gain
 
 <!-- @col-break -->
 
-### Independent
+### _Independent_
 
 A person can be heard without being on screen
 
@@ -647,7 +740,7 @@ All of this is just data: intervals and choices. The next slide shows how I stor
 ---
 
 <!-- @slide Data model -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
@@ -657,6 +750,7 @@ All of this is just data: intervals and choices. The next slide shows how I stor
 <!-- @gap 2 -->
 
 ```mermaid
+%%{init: {"block": {"padding": 6.2}}}%%
 block-beta
   columns 40
   b1["User"]:9 space:2 b2["Project"]:11 space:2 b3["Edit document, versioned JSON"]:16
@@ -664,8 +758,8 @@ block-beta
   b7["password hash"]:9 space:2 b8["export settings"]:11 space:2 b9["cameras, audio, gain, framing"]:16
   b1 --> b2
   b2 --> b3
-  classDef box fill:#243040,stroke:#55657A,color:#E4E9EF
-  classDef key fill:#27405F,stroke:#8FB8E8,color:#E4E9EF
+  classDef box fill:#1E293B,stroke:#3B4A5E,color:#E4E9EF,rx:7px,ry:7px
+  classDef key fill:#22334A,stroke:#8FB8E8,color:#CFE2F8,rx:7px,ry:7px
   classDef head fill:#0F172A,stroke:#0F172A,color:#9DABBA
   class b1,b2 box
   class b3 key
@@ -678,21 +772,21 @@ A user can own many projects. Each project holds one edit document. All three li
 
 <!-- @gap 2 -->
 
-<!-- @columns 3 4 -->
+<!-- @columns 3 3 -->
 
-### Files are referenced
+### _Files are referenced_
 
 The project keeps the path and a fingerprint of each recording. If a file was moved, the user can link it again. If it was deleted, the project cannot bring it back.
 
 <!-- @col-break -->
 
-### Segments are calculated
+### _Segments are calculated_
 
 The kept pieces and their output times are worked out from the decisions, never saved as a second copy.
 
 <!-- @col-break -->
 
-### Saves are all or nothing
+### _Saves are all or nothing_
 
 Each save is one SQLite transaction, designed to keep the old or the new version after a crash. I will test this by stopping the app during a save.
 
@@ -713,56 +807,68 @@ The recordings stay where they are. The project remembers the path and a fingerp
 ---
 
 <!-- @slide Validation -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
 
 # Problems are shown before rendering starts
 
+<!-- @color slate -->
 Proposed behaviour when a camera choice is missing
 
-<!-- @gap 2 -->
+<!-- @color reset -->
 
 ```mermaid
+%%{init: {"block": {"padding": 4.2}}}%%
 block-beta
-  columns 36
-  b1["Picture"]:6 b2["Camera A, 0 to 12 s"]:12 b3["cut"]:6 b4["Camera B"]:6 b5["no camera"]:6
-  classDef camA fill:#6CC5BC,stroke:#6CC5BC,color:#161D27
-  classDef camB fill:#AB9DEB,stroke:#AB9DEB,color:#161D27
-  classDef cut fill:#3A2B33,stroke:#EC9088,color:#F2A79F
-  classDef box fill:#243040,stroke:#55657A,color:#E4E9EF
-  classDef bad fill:#3A2B33,stroke:#EC9088,color:#F2A79F
-  class b1 box
-  class b2 camA
-  class b3 cut
-  class b4 camB
-  class b5 bad
+  columns 93
+  space:12 b1["0 s"]:6 space:9 b2["6 s"]:6 space:9 b3["12 s"]:6 space:9 b4["18 s"]:6 space:9 b5["24 s"]:6 space:9 b6["30 s"]:6
+  b7["Picture"]:15 b8["Camera A"]:30 b9["cut"]:15 b10["Camera B"]:15 b11["no camera"]:15 space:3
+  classDef camA fill:#6CC5BC,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef camB fill:#AB9DEB,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef cut fill:#33272F,stroke:#EC9088,color:#EC9088,stroke-dasharray:6 5,rx:7px,ry:7px
+  classDef soft fill:#1E293B,stroke:#0F172A,stroke-width:3px,color:#9DABBA,rx:7px,ry:7px
+  classDef head fill:#0F172A,stroke:#0F172A,color:#9DABBA
+  classDef lab fill:#0F172A,stroke:#0F172A,color:#E4E9EF
+  class b1,b2,b3,b4,b5,b6 head
+  class b7 lab
+  class b8 camA
+  class b9 soft
+  class b10 camB
+  class b11 cut
 ```
 
 <!-- @gap 2 -->
 
-<!-- @columns 2 4 -->
-
-### Checked before a video export
-
-- Every kept moment has exactly one camera
-- The chosen files cover the chosen time
-- Intervals end after they start
-- Gain and framing values are valid
-- The recordings in use can be read
-
-<!-- @col-break -->
-
-### Message to the user
-
-**Video export is not possible yet.** No camera is selected between 00:24 and 00:30. Choose a camera for this interval.
-
-<!-- @columns -->
+<!-- @callout danger -->
+> ### Video export is not possible yet
+> No camera is selected between 00:24 and 00:30. Choose a camera for this interval.
 
 <!-- @gap 2 -->
 
-The unfinished project can still be saved. This problem does not block voice-only export, which ignores cameras. Audio problems would block it.
+<!-- @columns 3 3 -->
+
+### _Checked before export_
+
+- One camera per kept moment
+- Files cover the chosen time
+- Intervals end after they start
+
+<!-- @col-break -->
+
+### _Also checked_
+
+- Valid gain and framing values
+- Used recordings can be read
+
+<!-- @col-break -->
+
+### _What still works_
+
+The unfinished project can be saved. Voice-only export ignores cameras, but audio problems would block it.
+
+<!-- @columns -->
 
 <!-- Speaker notes
 Real projects are often unfinished, so the application needs a clear way to deal with that.
@@ -779,18 +885,20 @@ When the project has no errors, we can export it. First, let us look at how the 
 ---
 
 <!-- @slide Preview pipeline -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
 
 # Preview: from playhead to picture and sound
 
+<!-- @color slate -->
 Worked example with the playhead at project time 20.0 s
 
-<!-- @gap 2 -->
+<!-- @color reset -->
 
 ```mermaid
+%%{init: {"block": {"padding": 3.2}}}%%
 block-beta
   columns 46
   b1["1. Find the moment"]:10 space:2 b2["2. Read decisions"]:10 space:2 b3["3. Locate each file"]:10 space:2 b4["4. Play together"]:10
@@ -800,10 +908,10 @@ block-beta
   b1 --> b2
   b2 --> b3
   b3 --> b4
-  classDef camB fill:#AB9DEB,stroke:#AB9DEB,color:#161D27
-  classDef micA fill:#E0B36A,stroke:#E0B36A,color:#161D27
-  classDef micB fill:#DF95B6,stroke:#DF95B6,color:#161D27
-  classDef box fill:#243040,stroke:#55657A,color:#E4E9EF
+  classDef camB fill:#AB9DEB,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef micA fill:#E0B36A,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef micB fill:#DF95B6,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef box fill:#1E293B,stroke:#3B4A5E,color:#E4E9EF,rx:7px,ry:7px
   classDef head fill:#0F172A,stroke:#0F172A,color:#9DABBA
   class b1,b2,b3,b4 box
   class b5,b8,b9,b12 head
@@ -818,21 +926,21 @@ These steps repeat while playing, and playback jumps over cuts.
 
 <!-- @gap 2 -->
 
-<!-- @columns 3 4 -->
+<!-- @columns 3 3 -->
 
-### Sound leads the clock
+### _Sound leads the clock_
 
 Proposed, because gaps in sound are easy to notice. The picture is corrected to follow, but not promised to be exact to the frame.
 
 <!-- @col-break -->
 
-### Smaller copies if needed
+### _Smaller copies if needed_
 
 Large videos may be previewed from reduced copies. Export still uses the originals.
 
 <!-- @col-break -->
 
-### An open question
+### _An open question_
 
 How closely several players stay together is not known yet. The first prototype will measure it.
 
@@ -851,7 +959,7 @@ I do not claim that this preview will be exact to the frame. Using the same deci
 ---
 
 <!-- @slide Export pipeline -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
@@ -861,6 +969,7 @@ I do not claim that this preview will be exact to the frame. Using the same deci
 <!-- @gap 2 -->
 
 ```mermaid
+%%{init: {"block": {"padding": 6.8}}}%%
 block-beta
   columns 52
   b1["Snapshot"]:7 space:2 b2["Validate"]:7 space:2 b3["Plan"]:7 space:2 b4["Render"]:7 space:2 b5["Verify"]:7 space:2 b6["Finish"]:7
@@ -870,9 +979,9 @@ block-beta
   b3 --> b4
   b4 --> b5
   b5 --> b6
-  classDef box fill:#243040,stroke:#55657A,color:#E4E9EF
-  classDef ok fill:#24453A,stroke:#83CBA2,color:#E4E9EF
-  classDef bad fill:#3A2B33,stroke:#EC9088,color:#F2A79F
+  classDef box fill:#1E293B,stroke:#3B4A5E,color:#E4E9EF,rx:7px,ry:7px
+  classDef ok fill:#1F3A33,stroke:#83CBA2,color:#A9DDBF,rx:7px,ry:7px
+  classDef bad fill:#33272F,stroke:#EC9088,color:#EC9088,rx:7px,ry:7px
   class b1,b2,b3,b4,b5 box
   class b6 ok
   class b7 bad
@@ -884,21 +993,21 @@ FFmpeg renders to a temporary file. It gets its final name only after FFprobe ha
 
 <!-- @gap 2 -->
 
-<!-- @columns 3 4 -->
+<!-- @columns 3 3 -->
 
-### What FFmpeg does
+### _What FFmpeg does_
 
 Trims each segment, resets its time, crops and scales, sets gain, mixes, then joins the pieces.
 
 <!-- @col-break -->
 
-### Limit of the check
+### _Limit of the check_
 
 A complete file can still show the wrong camera. That is what the tests with known recordings are for.
 
 <!-- @col-break -->
 
-### An older episode
+### _An older episode_
 
 The user is asked before a file is replaced. The swap is the last step, so a failed export should leave the old file in place.
 
@@ -921,61 +1030,51 @@ The user can also export only the voices, with the same cuts and the same mix.
 ---
 
 <!-- @slide Synchronization assistant -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
 
 # Optional: let the computer suggest the offset
 
-Candidate method: normalized cross-correlation. Planned only after manual synchronization works.
+<!-- @color slate -->
+Candidate method: normalized cross-correlation, after manual alignment works. The curve is an illustration.
+
+<!-- @color reset -->
 
 <!-- @gap 2 -->
 
 ```mermaid
-block-beta
-  columns 46
-  b1["Camera A sound"]:10 space:2 b2["Score every time lag"]:10 space:2 b3["Suggest +3.2 s"]:10 space:2 b4["User confirms"]:10
-  b5["Camera B sound"]:10 space:14 b6["Weak or unclear match"]:10 space:2 b7["Align by hand"]:10
-  b1 --> b2
-  b2 --> b3
-  b3 --> b4
-  b5 --> b2
-  b2 --> b6
-  b6 --> b7
-  classDef camA fill:#6CC5BC,stroke:#6CC5BC,color:#161D27
-  classDef camB fill:#AB9DEB,stroke:#AB9DEB,color:#161D27
-  classDef box fill:#243040,stroke:#55657A,color:#E4E9EF
-  classDef ok fill:#24453A,stroke:#83CBA2,color:#E4E9EF
-  classDef bad fill:#3A2B33,stroke:#EC9088,color:#F2A79F
-  class b1 camA
-  class b2,b3,b7 box
-  class b4 ok
-  class b5 camB
-  class b6 bad
+%%{init: {"xyChart": {"width": 1100, "height": 205, "yAxis": {"showLabel": false, "showTick": false, "showAxisLine": false}, "xAxis": {"labelFontSize": 16, "titleFontSize": 18}, "plotReservedSpacePercent": 60}, "themeVariables": {"xyChart": {"backgroundColor": "#0F172A", "plotColorPalette": "#8FB8E8", "xAxisLabelColor": "#9DABBA", "xAxisTitleColor": "#9DABBA", "xAxisTickColor": "#55657A", "xAxisLineColor": "#55657A", "yAxisTitleColor": "#9DABBA"}}}}%%
+xychart-beta
+  x-axis "Time lag in seconds. The best match is at +3.2 s." -2 --> 6
+  y-axis "Match" 0 --> 1.05
+  line [0.1, 0.08, 0.08, 0.09, 0.07, 0.05, 0.04, 0.07, 0.12, 0.17, 0.16, 0.13, 0.11, 0.11, 0.11, 0.11, 0.08, 0.07, 0.1, 0.17, 0.25, 0.29, 0.27, 0.22, 0.19, 0.17, 0.15, 0.11, 0.05, 0.02, 0.04, 0.08, 0.12, 0.12, 0.11, 0.12, 0.14, 0.16, 0.15, 0.1, 0.05, 0.03, 0.05, 0.08, 0.1, 0.09, 0.11, 0.18, 0.31, 0.51, 0.73, 0.9, 0.96, 0.86, 0.65, 0.41, 0.22, 0.12, 0.1, 0.13, 0.17, 0.18, 0.14, 0.1, 0.08, 0.08, 0.09, 0.07, 0.04, 0.04, 0.08, 0.13, 0.17, 0.16, 0.13, 0.11, 0.11, 0.11, 0.09, 0.06, 0.02]
 ```
 
 <!-- @gap 2 -->
 
-<!-- @columns 3 4 -->
+<!-- @columns 3 3 -->
 
-### Time lag
+### _Time lag_
 
 One sound is moved over the other. Each position gets a score for how well they match, and the best one suggests the offset.
 
 <!-- @col-break -->
 
-### Confidence
+### _Confidence_
 
 The best match is compared with the second best. If they are close, the result is ambiguous and the user aligns by hand.
 
 <!-- @col-break -->
 
-### Limits
+### _Limits_
 
 Noise, repeated sounds and little shared audio can mislead it. One offset also cannot correct clocks that drift apart.
 
 <!-- @columns -->
+
+**The user accepts, corrects or rejects each suggestion.**
 
 <!-- Speaker notes
 The user can always align recordings by hand. This slide shows an optional extension that could save time. It is not part of the required work and it is not implemented.
@@ -992,34 +1091,40 @@ It also cannot fix clock drift. If two devices run at slightly different speeds,
 ---
 
 <!-- @slide Editing assistance -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
 
 # Optional: suggestions that save editing time
 
+<!-- @color slate -->
 Illustration of the idea. Nothing changes until the user confirms it.
 
-<!-- @gap 2 -->
+<!-- @color reset -->
 
 ```mermaid
+%%{init: {"block": {"padding": 8.8}}}%%
 block-beta
   columns 18
-  b1["Mic A activity"]:3 b2["host speaks"]:6 b3["quiet"]:4 b4["quiet"]:2 b5["host speaks"]:3
-  b6["Mic B activity"]:3 b7["quiet"]:6 b8["guest speaks"]:4 b9["quiet"]:2 b10["quiet"]:3
+  b1["Mic A, host"]:3 b2["host speaks"]:6 b3["quiet"]:4 b4["quiet"]:2 b5["host speaks"]:3
+  b6["Mic B, guest"]:3 b7["quiet"]:6 b8["guest speaks"]:4 b9["quiet"]:2 b10["quiet"]:3
   b11["Suggestion"]:3 b12["Camera A"]:6 b13["Camera B"]:4 b14["cut pause?"]:2 b15["Camera A"]:3
-  classDef camA fill:#6CC5BC,stroke:#6CC5BC,color:#161D27
-  classDef camB fill:#AB9DEB,stroke:#AB9DEB,color:#161D27
-  classDef micA fill:#E0B36A,stroke:#E0B36A,color:#161D27
-  classDef micB fill:#DF95B6,stroke:#DF95B6,color:#161D27
-  classDef cut fill:#3A2B33,stroke:#EC9088,color:#F2A79F
-  classDef box fill:#243040,stroke:#55657A,color:#E4E9EF
-  classDef key fill:#27405F,stroke:#8FB8E8,color:#E4E9EF
-  class b1,b3,b4,b6,b7,b9,b10 box
+  classDef camA fill:#6CC5BC,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef camB fill:#AB9DEB,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef micA fill:#E0B36A,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef micB fill:#DF95B6,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
+  classDef cut fill:#33272F,stroke:#EC9088,color:#EC9088,stroke-dasharray:6 5,rx:7px,ry:7px
+  classDef soft fill:#1E293B,stroke:#0F172A,stroke-width:3px,color:#9DABBA,rx:7px,ry:7px
+  classDef lab fill:#0F172A,stroke:#0F172A,color:#E4E9EF
+  classDef lC fill:#0F172A,stroke:#0F172A,color:#E0B36A
+  classDef lD fill:#0F172A,stroke:#0F172A,color:#DF95B6
+  class b1 lC
   class b2,b5 micA
+  class b3,b4,b7,b9,b10 soft
+  class b6 lD
   class b8 micB
-  class b11 key
+  class b11 lab
   class b12,b15 camA
   class b13 camB
   class b14 cut
@@ -1027,21 +1132,21 @@ block-beta
 
 <!-- @gap 3 -->
 
-<!-- @columns 3 4 -->
+<!-- @columns 3 3 -->
 
-### Speaker activity
+### _Speaker activity_
 
 The sound level or voice detection shows when each microphone contains speech. It does not identify people.
 
 <!-- @col-break -->
 
-### Camera changes
+### _Camera changes_
 
 If only the guest speaks, the guest’s camera is suggested. A minimum shot length avoids restless switching.
 
 <!-- @col-break -->
 
-### Long pauses
+### _Long pauses_
 
 Silence is marked as a possible cut. A pause can be meaningful, so the user accepts or rejects each one.
 
@@ -1064,7 +1169,7 @@ Before any extension, though, I need to test the biggest risks.
 ---
 
 <!-- @slide Prototypes and risks -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
@@ -1098,7 +1203,7 @@ I have not built these yet, so I have no results to report.
 ---
 
 <!-- @slide Testing -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
@@ -1140,26 +1245,70 @@ Finally, I want a few people to try it, because correct is not the same as easy 
 ---
 
 <!-- @slide Plan -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
 
 # Implementation plan: required features come first
 
-<!-- @gap 1 -->
+<!-- @gap 3 -->
 
-| Stage | Work | Done when |
-| :--- | :--- | :--- |
-| **1. Prove** | Timeline core, three high-risk prototypes | The core rules pass, and the preview method is decided |
-| **2. Foundation** | Accounts, projects, storage, import, participants, offsets | An aligned project survives closing and reopening |
-| **3. Edit and preview** | Cuts, camera choices, mixing, gain, framing, validation, preview | The 30-second example can be edited and played |
-| **4. Export and evaluate** | Video and voice-only export, failure handling, tests, user sessions | Every required feature is checked and the results are reported |
-| **Later, optional** | Automatic sync, editing suggestions | Evaluated separately, only after stage 4 |
+```mermaid
+%%{init: {"block": {"padding": 12}}}%%
+block-beta
+  columns 48
+  b1["Stage 1"]:11 space:1 b2["Stage 2"]:11 space:1 b3["Stage 3"]:11 space:1 b4["Stage 4"]:12
+  classDef box fill:#1E293B,stroke:#3B4A5E,color:#E4E9EF,rx:7px,ry:7px
+  classDef key fill:#22334A,stroke:#8FB8E8,color:#CFE2F8,rx:7px,ry:7px
+  class b1 key
+  class b2,b3,b4 box
+```
 
-<!-- @gap 1 -->
+<!-- @columns 4 3 -->
+
+### _Prove_
+
+- Timeline core, its tests
+- Three high-risk prototypes
+
+**Done when** the core rules pass and the preview method is decided.
+
+<!-- @col-break -->
+
+### _Foundation_
+
+- Accounts, projects
+- Saving and reopening
+- Import, participants, offsets
+
+**Done when** an aligned project survives closing and reopening.
+
+<!-- @col-break -->
+
+### _Edit and preview_
+
+- Cuts, cameras, mixing
+- Framing, validation, preview
+
+**Done when** the 30-second example can be edited and played.
+
+<!-- @col-break -->
+
+### _Export and evaluate_
+
+- Video and voice-only export
+- Failure handling, tests
+
+**Done when** every required feature is checked and the results are reported.
+
+<!-- @columns -->
+
+<!-- @gap 3 -->
 
 **Next step:** write and test the timeline core, then build the synchronized preview prototype.
+
+**Later, optional:** automatic sync and editing suggestions, evaluated separately and only after stage 4.
 
 <!-- Speaker notes
 The order of work follows the risk. I start with the timeline core and the three prototypes, because a mistake there would affect everything built on top.
@@ -1168,7 +1317,7 @@ Then comes the foundation: accounts, projects, import, and manual alignment. Aft
 
 Each stage ends with something I can demonstrate, so my supervisor and I can see clearly whether it is done.
 
-The last row is separate on purpose. Automatic synchronization and editing suggestions start only when the required work is complete.
+The last line is separate on purpose. Automatic synchronization and editing suggestions start only when the required work is complete.
 
 My next step is to write and test the timeline core.
 -->
@@ -1176,7 +1325,7 @@ My next step is to write and test the timeline core.
 ---
 
 <!-- @slide Close -->
-<!-- @slide-theme slate slate slate -->
+<!-- @slide-theme slate white slate -->
 <!-- @slide-gradient right slate-900 -> slate-900 -->
 <!-- @set-colors sky violet emerald -->
 <!-- @set-align left -->
@@ -1188,21 +1337,21 @@ My next step is to write and test the timeline core.
 
 <!-- @gap 4 -->
 
-<!-- @columns 3 4 -->
+<!-- @columns 3 3 -->
 
-### One clock
+### _One clock_
 
 Every file is connected to the same timeline by one formula.
 
 <!-- @col-break -->
 
-### One core
+### _One core_
 
 Preview and export follow the same rules.
 
 <!-- @col-break -->
 
-### No hidden choices
+### _No hidden choices_
 
 The application reports problems and leaves decisions to the editor.
 
