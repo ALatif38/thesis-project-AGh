@@ -98,7 +98,7 @@ The [technology comparison](00-project/02-specification.md#11-technology-compari
 
 The presentations are written for PowerMD and are best viewed there.
 
-Where documents differ, the specification describes the current design. For example, Presentation 1 is an earlier version that did not include user accounts.
+Where documents differ, the specification describes the current design.
 
 ## Repository Structure
 
