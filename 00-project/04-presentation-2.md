@@ -754,8 +754,8 @@ All of this is just data: intervals and choices. The next slide shows how I stor
 block-beta
   columns 40
   b1["User"]:9 space:2 b2["Project"]:11 space:2 b3["Edit document, versioned JSON"]:16
-  b4["login name"]:9 space:2 b5["name, owner, dates"]:11 space:2 b6["participants, sources, offsets, cuts"]:16
-  b7["password hash"]:9 space:2 b8["export settings"]:11 space:2 b9["cameras, audio, gain, framing"]:16
+  b4["login name"]:9 space:2 b5["name and owner"]:11 space:2 b6["participants, sources, offsets, cuts"]:16
+  b7["password hash"]:9 space:2 b8["created, modified"]:11 space:2 b9["selections, gain, framing, export"]:16
   b1 --> b2
   b2 --> b3
   classDef box fill:#1E293B,stroke:#3B4A5E,color:#E4E9EF,rx:7px,ry:7px
