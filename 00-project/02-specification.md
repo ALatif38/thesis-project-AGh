@@ -61,6 +61,8 @@ status: Draft for supervisor review
 | TC | Test case | 15 |
 | D | Design decision | 18 |
 
+Identifiers are never renumbered. An item added later takes the next free number, so numbers do not always appear in order.
+
 ---
 
 ## 1. Introduction
@@ -84,7 +86,8 @@ The application is more than a graphical interface for FFmpeg. FFmpeg can cut, s
 | **Participant** | A person in the podcast to whom recordings are assigned |
 | **Media source** | One imported file, for example a camera recording |
 | **Media stream** | One video or audio track inside a media source |
-| **Source time** | Position inside one media source, starting at 0 |
+| **Source time** | Position inside one media source. Time 0 is the earliest start of any stream in the file |
+| **Stream coverage** | The project time in which a stream has content (BR-05) |
 | **Project time** | Position on the shared clock of the original conversation |
 | **Output time** | Position in the edited episode, after cuts |
 | **Synchronisation offset** | The project time at which a source starts |
@@ -93,6 +96,8 @@ The application is more than a graphical interface for FFmpeg. FFmpeg can cut, s
 | **Camera selection** | The decision which video source is visible during an interval |
 | **Audio selection** | The decision that an audio stream is audible during an interval |
 | **Gain** | A volume change in decibels applied to an audio selection |
+| **Full scale** | The largest amplitude that the output can represent, written as 1.0 |
+| **Clipping** | The distortion that results when amplitudes above full scale are limited |
 | **Framing transform** | The pan and zoom that decide which part of a video is visible |
 | **Proxy media** | A smaller copy of a recording, used only for preview |
 | **Edit document** | The structured record of all editing decisions in a project |
@@ -209,14 +214,22 @@ These business rules are the core of the project. Preview, validation and render
 | **BR-02** | Every editing decision is stored in project time. Source times and output times are only calculated. |
 | **BR-03** | **source time = project time − offset.** Every module uses this formula and sign. |
 | **BR-04** | A positive offset means that a source starts after the zero point. A negative offset means that it started before it. |
-| **BR-05** | A source with offset `O` and duration `D` covers project time `[O, O + D)`. Outside this range it has no content. |
+| **BR-05** | Coverage belongs to a **stream**, not to the whole file. A stream that starts at source time `s` and lasts `d`, in a source with offset `O`, covers project time **`[O + s, O + s + d)`**. Outside this range it has no content. |
 | **BR-06** | The offset belongs to the media source. All streams in one file move together, because they share its clock. |
-| **BR-07** | Project time starts at 0. The project covers `[0, P)`. By default, `P` is the latest end of any source. The user may set an earlier end. |
-| **BR-08** | Moving the zero point by `Δ` subtracts `Δ` from every offset, every decision and a project end set by the user, so existing edits stay on the same moments. |
+| **BR-07** | Project time starts at 0. The project covers `[0, P)`. By default, `P` is the latest end of any stream. The user may set an earlier end. |
+| **BR-08** | Moving the zero point by `Δ` subtracts `Δ` from every offset, every decision and a project end set by the user, so existing edits stay on the same moments. A positive `Δ` moves it later, a negative `Δ` earlier. |
+| **BR-33** | If a move would place any part of a decision outside the project range, or a project end set by the user at or before 0, the **whole move is refused** and nothing changes. The application lists the affected decisions. It never shortens or removes them itself. |
+| **BR-34** | Moving the zero point earlier exposes new project time at the start. It contains no decisions, and the application adds none. Validation reports it like any other time without a selection. |
 
 **Before a source starts.** If the project clock is at 2 s and a source has offset +3.2 s, the formula gives −1.2 s. The source has no content there and cannot be used.
 
-**Before the project starts.** A source with offset −1.4 s contains 1.4 s of material before the zero point. This material stays in the file but is not part of the project. To use it, the user moves the zero point earlier. If moving the zero point later would push a decision before 0, the user is told before the change is made.
+**Before the project starts.** A source with offset −1.4 s contains 1.4 s of material before the zero point. This material stays in the file but is not part of the project. To use it, the user moves the zero point earlier.
+
+**Streams inside one file.** A camera may start its sound later than its picture, and stop it earlier. For example, a source has offset +2 s. Its video covers source time `[0, 20)`, and its audio covers `[0.5, 19)`. In project time, the video covers `[2, 22)` and the audio covers `[2.5, 21)`. At project time 2.25 s, the source time is 0.25 s for both streams. The video has content there, but the audio does not.
+
+**Moving the zero point later.** In the worked example ([Section 4.6](#46-complete-worked-example)), a move by 2 s would turn the camera selection `[0, 12)` into `[−2, 10)`. The move is refused. The user can first shorten the listed selections so that they start at 2 s or later, and then repeat the move.
+
+**Moving the zero point earlier.** In the same example, a move by −2 s turns the selection into `[2, 14)`. The new time `[0, 2)` has no camera, so video export is blocked until the user chooses one or cuts this time.
 
 **Example 1: offsets.** These values are illustrative, and the number of sources is not limited to four.
 
@@ -238,8 +251,9 @@ These business rules are the core of the project. Preview, validation and render
 | **BR-13** | Cuts are stored as the user made them. Merging happens only in the calculation, so removing one of two overlapping cuts restores the correct part. |
 | **BR-14** | For a kept moment `t`, **output time = t − total length of all merged cuts before t**. A moment inside a cut has no output time. |
 | **BR-15** | To convert output time `u` back, start with `u` and go through the merged cuts in order. Add the length of each cut that starts at or before the current value. |
+| **BR-38** | Output time covers `[0, L)`, where `L` is the total kept duration. `L` is the end boundary, not a playable moment. BR-15 applies only to `0 ≤ u < L`. The boundary `L` belongs to the end of the last kept interval. |
 
-**Example 2: one cut.** Removing `[12, 18)` from a 30-second project keeps `[0, 12)` and `[18, 30)`. The output lasts 30 − 6 = **24 s**. Project time 20 s becomes output time 14 s. In the other direction, output time 12 s is project time 18 s.
+**Example 2: one cut.** Removing `[12, 18)` from a 30-second project keeps `[0, 12)` and `[18, 30)`. The output lasts 30 − 6 = **24 s**. Project time 20 s becomes output time 14 s. In the other direction, output time 12 s is project time 18 s. Output time 24 s is the end boundary. It belongs to project time 30 s, which is itself excluded, so no frame or sound is played there.
 
 **Example 3: overlapping cuts.** Cuts `[12, 18)` and `[15, 20)` merge into `[12, 20)`. They remove 8 s, not 11 s, so the output lasts **22 s**.
 
@@ -252,9 +266,11 @@ These business rules are the core of the project. Preview, validation and render
 | **BR-16** | A video export needs exactly one selected camera at every kept moment. |
 | **BR-17** | Sound is selected independently of the picture. A participant can be heard without being visible. |
 | **BR-18** | Any number of audio streams can be audible together, but each stream only once at a time. |
-| **BR-19** | Gain is stored in decibels for each audio selection. The default is 0 dB, and the *provisional* range is −60 dB to +12 dB. |
-| **BR-20** | Mixing means adding the streams after their gain is applied. The application never lowers the volume automatically because several streams are active. |
+| **BR-19** | Gain is stored in decibels for each audio selection. The default is 0 dB, and the *provisional* range is −60 dB to +12 dB. A gain of `g` dB multiplies the amplitude by `10^(g/20)`. |
+| **BR-20** | Mixing means adding the streams after their gain is applied. The sum is calculated with floating-point values. The application never lowers the volume automatically because several streams are active. |
+| **BR-35** | Amplitudes above full scale are kept during mixing. In the final step, every value outside `[−1.0, 1.0]` is limited to the nearest end of this range. Preview and export use the same rule. FR-07.7 describes how the user is told about it. |
 | **BR-21** | Each video source has a default framing. An override replaces it for one whole interval, without animation. |
+| **BR-36** | Overrides of one video source never overlap. A new or changed override replaces the overlapping part of an older one, and the unaffected parts of the older one stay. Removing an override restores the default framing in its interval, not an override that it replaced. |
 | **BR-22** | Zoom is at least 1.0, and the visible area stays inside the source picture. |
 
 A selection may span a cut. Only its kept part is used.
@@ -263,15 +279,22 @@ A selection may span a cut. Only its kept part is used.
 
 Framing that moves continuously between two positions would be keyframe animation. It is not part of the baseline.
 
+**Example 5: overlapping overrides.** A camera has an override for `[10, 20)` with zoom 1.2. The user adds another for `[15, 25)` with zoom 1.5. The result is `[10, 15)` with zoom 1.2 and `[15, 25)` with zoom 1.5. The zoom is therefore 1.2 at 12 s, and 1.5 at 17 s and 23 s. If the second override is removed, the default framing applies in `[15, 25)`.
+
+**Example 6: a mix above full scale.** Two microphones have the amplitude 0.8 at the same moment and in phase. Their gains are 0 dB and −3 dB. The sum is 0.8 + 0.8 × 10^(−3/20) = 0.8 + 0.566 = **1.366**, which is about 2.7 dB above full scale. The output is limited to 1.0, and the application shows clipping. The user can lower the gain.
+
+Limiting values at full scale only defines what happens to a mix that is too loud. It is not a limiter, compressor or loudness normalisation. These would be audio processing beyond gain, which is an optional extension.
+
 ### 4.4 Validity, export and automation
 
 | ID | Rule |
 |---|---|
 | **BR-23** | A project with errors can always be saved, but not exported in an output type that the errors affect. |
 | **BR-24** | Validation depends on the output type. Voice-only export ignores camera and framing problems. |
-| **BR-25** | A missing recording is reported. Its decisions are kept, and no other recording replaces it. |
+| **BR-25** | A missing recording is reported. Its decisions are kept, and no other recording or stream replaces it without the user's decision. |
 | **BR-26** | An export uses an unchangeable snapshot. Later edits do not affect it. |
 | **BR-27** | An export is reported as successful only after the finished file has been checked. |
+| **BR-37** | An export never replaces an original recording, **even if the user confirms the replacement**. This applies to every recording that a project in the local database refers to. |
 | **BR-28** | Automatic features only suggest. A suggestion becomes a decision when the user accepts it. |
 
 ### 4.5 Precision and rounding
@@ -289,7 +312,7 @@ Framing that moves continuously between two positions would be keyframe animatio
 
 ### 4.6 Complete worked example
 
-This example is used throughout the document and is the main reference case for testing. The four sources from Example 1 all end at project time 30 s. The user decided:
+This example is used throughout the document and is the main reference case for testing. The four sources from Example 1 all end at project time 30 s. Within each camera file, picture and sound start and end together. The user decided:
 
 - **Cut:** `[12, 18)`.
 - **Picture:** Camera A for `[0, 12)`, Camera B for `[18, 24)` with zoom 1.2, Camera A for `[24, 30)`.
@@ -393,9 +416,9 @@ Each group lists its preconditions, requirements, important behaviour, and accep
 | FR-05.6 | Move the zero point without changing the meaning of existing edits (BR-08) | P0 | Derived |
 | FR-05.7 | Show waveforms to make shared events easier to find | P1 | Proposed |
 
-**Behaviour:** the reference source is only a help for alignment. It has an offset like every other source. After an offset changes, coverage is checked again and affected decisions are marked.
+**Behaviour:** the reference source is only a help for alignment. It has an offset like every other source. Waveforms are a proposed enhancement, and manual alignment must work without them. After an offset changes, coverage is checked again and affected decisions are marked.
 
-**AC-05:** with offset +3.2 s, project time 10.0 s reads the source at 6.8 s. With offset −1.4 s, it reads 11.4 s.
+**AC-05:** with offset +3.2 s, project time 10.0 s reads the source at 6.8 s. With offset −1.4 s, it reads 11.4 s. A move of the zero point either keeps the source time of every decision or is refused (BR-33).
 
 ### FR-06 — Timeline Navigation and Cuts
 
@@ -403,7 +426,7 @@ Each group lists its preconditions, requirements, important behaviour, and accep
 
 | ID | The system shall | Priority | Basis |
 |---|---|---|---|
-| FR-06.1 | Show the coverage of each source, all cuts, and all camera and audio decisions | P0 | Official |
+| FR-06.1 | Show the coverage of each stream, all cuts, and all camera and audio decisions | P0 | Official |
 | FR-06.2 | Show a playhead and move it to any project time | P0 | Official |
 | FR-06.3 | Show project time and output time with clear labels | P0 | Derived |
 | FR-06.4 | Zoom and scroll the timeline for longer projects | P0 | Derived |
@@ -427,9 +450,10 @@ Each group lists its preconditions, requirements, important behaviour, and accep
 | FR-07.4 | Set the gain of each audio selection | P0 | Official |
 | FR-07.5 | Prevent the same stream from being selected twice at one moment | P0 | Derived |
 | FR-07.6 | Use the same mixing rule in preview and export (BR-20) | P0 | Derived |
-| FR-07.7 | Warn when the mix may clip | P1 | Proposed |
+| FR-07.7 | Show clipping during preview, and report it after an export | P1, early | Proposed |
+| FR-07.8 | Treat a mix above full scale by one defined rule in preview and export (BR-35) | P0 | Derived |
 
-**Behaviour:** the mixing rule must be set explicitly for export, because FFmpeg's `amix` filter scales its inputs by default [1]. Without this setting, the export would be quieter than a preview that adds the streams. Gain changes volume only. It is not noise reduction or mastering.
+**Behaviour:** the mixing rule must be set explicitly for export, because FFmpeg's `amix` filter scales its inputs by default [1]. Without this setting, the export would be quieter than a preview that adds the streams. Gain changes volume only. It is not noise reduction or mastering. Clipping is found while mixing, not by validation, and it never blocks an export.
 
 A camera microphone and a separate microphone can record the same voice. Selecting both is allowed, but it can sound like an echo. The user decides.
 
@@ -446,6 +470,7 @@ A camera microphone and a separate microphone can record the same voice. Selecti
 | FR-08.3 | Mark missing, conflicting or uncovered camera selections | P0 | Official |
 | FR-08.4 | Set a default horizontal position, vertical position and zoom for each video source | P0 | Official |
 | FR-08.5 | Override the framing for an interval, and remove the override | P0 | Official |
+| FR-08.6 | Keep overrides of one source free of overlaps (BR-36) | P0 | Derived |
 
 **Behaviour:** when the user selects a camera for an interval that already has one, the new selection replaces the old one in that interval. A framing override belongs to one source and has an effect only while this source is visible.
 
@@ -463,6 +488,7 @@ A camera microphone and a separate microphone can record the same voice. Selecti
 | FR-09.3 | Skip cuts during playback | P0 | Official |
 | FR-09.4 | Show a clear message where no picture is available, and never show another camera instead | P0 | Derived |
 | FR-09.5 | Use proxy media if the originals do not play smoothly, and say so | P1, early | Proposed |
+| FR-09.6 | Preview the valid parts of an unfinished or invalid project as defined in [Section 8.4](#84-preview-of-unfinished-or-invalid-projects) | P0 | Derived |
 
 **AC-10:** at chosen positions in the worked example, the preview shows the sources and source times listed in Section 4.6.
 
@@ -479,10 +505,12 @@ A camera microphone and a separate microphone can record the same voice. Selecti
 | FR-10.5 | Write to a temporary file, check it, and only then create the final file | P0 | Derived |
 | FR-10.6 | Let the user choose the destination, and ask before replacing a file | P0 | Derived |
 | FR-10.7 | Show progress and allow cancellation | P1, early | Proposed |
+| FR-10.8 | Refuse a destination that is an original recording (BR-37) | P0 | Derived |
 
 **AC-11:** the worked example renders to a playable video of the expected length.  
 **AC-12:** the worked example exports as voice-only audio, also when a camera selection is missing.  
-**AC-15:** stopping FFmpeg during rendering produces an error, no final file, and an unchanged project.
+**AC-15:** stopping FFmpeg during rendering produces an error, no final file, and an unchanged project.  
+**AC-18:** an export onto an original recording is refused, also after the user confirms the replacement.
 
 ### FR-11 — Data Persistence
 
@@ -511,9 +539,10 @@ A camera microphone and a separate microphone can record the same voice. Selecti
 | FR-12.4 | Prevent exports that are affected by an error | P0 | Official |
 | FR-12.5 | Never repair, replace or remove a decision silently | P0 | Derived |
 | FR-12.6 | Link a moved or renamed recording again without losing decisions | P1, early | Proposed |
+| FR-12.7 | Inspect a recording with changed content again, and use it only after confirmation | P1, early | Proposed |
 
 **AC-14:** every error in Section 8.1 is detected and reported with its source or interval.  
-**AC-16:** a moved recording can be linked again, and all decisions are kept.
+**AC-16:** a moved recording can be linked again, and all decisions are kept. A recording with changed content is used only after a new inspection and confirmation.
 
 ---
 
@@ -625,7 +654,7 @@ A project can be saved and reopened (UC-13) at any point.
 3. The application updates the offset and the coverage.
 4. The user plays both sources together and corrects the offset if needed.
 
-- **Alternative:** the user enters an offset by number, or moves the zero point.
+- **Alternative:** the user enters an offset by number, or moves the zero point. A move that would push a decision outside the project range is refused, and the affected decisions are listed.
 - **Exception:** the new offset leaves an existing selection without coverage. The application marks the interval and keeps the decision.
 - **Result:** every aligned source has a confirmed offset.
 
@@ -690,7 +719,7 @@ A project can be saved and reopened (UC-13) at any point.
 1. The user sets pan and zoom while seeing the result.
 2. The user stores it as the default of the source, or as an override for an interval.
 
-- **Alternative:** the user removes an override, and the default applies again.
+- **Alternative:** the user removes an override, and the default applies again. If a new override overlaps an older one, it replaces only the overlapping part (BR-36).
 - **Exception:** the visible area would leave the picture. The control stops at the border.
 - **Result:** the framing is stored and used in preview and export.
 
@@ -706,8 +735,8 @@ A project can be saved and reopened (UC-13) at any point.
 2. The application shows the picture and plays the mixed sound.
 3. Playback jumps over cuts until the user pauses or the project ends.
 
-- **Alternative:** the playhead is placed inside a cut. Playback starts at the end of that cut.
-- **Exception:** no camera is available at this moment. A message replaces the picture, and the sound continues.
+- **Alternative:** the playhead is placed inside a cut. Playback starts at the end of that cut. If nothing is kept after it, playback does not start.
+- **Exception:** no camera is available at this moment. A message replaces the picture, and the sound continues. Section 8.4 defines all other cases.
 - **Result:** no decision is changed.
 
 ### UC-12 — Repair an Invalid Interval
@@ -723,7 +752,7 @@ A project can be saved and reopened (UC-13) at any point.
 2. The user corrects it, for example by choosing a camera.
 3. The application validates again and removes the solved problem from the list.
 
-- **Alternative:** the user cuts the interval instead, because errors inside a cut do not matter.
+- **Alternative:** the user cuts the interval instead, because composition errors inside a cut do not matter.
 - **Exception:** the correction causes a new problem. It is added to the list.
 - **Result:** the problem is solved, or the project is saved as an unfinished draft.
 
@@ -757,8 +786,9 @@ A project can be saved and reopened (UC-13) at any point.
 3. The application restores the link and validates the project.
 
 - **Alternative:** the user continues without the file. All decisions stay visible, and the affected parts are marked.
-- **Exception:** the fingerprint does not match. The application warns the user and links the file only after confirmation.
-- **Result:** the source is available again, and no decision is lost.
+- **Exception:** the fingerprint does not match, so the content is different. The application inspects the file again with FFprobe and shows what changed, such as duration, codecs, streams and stream start times. If the user cancels, nothing changes. If the user confirms, path, fingerprint and metadata are replaced together, and the project is validated again. The user is asked to check the offset.
+- **Streams of a changed file:** every selection keeps its stream index. If this stream is missing or has another type, the selection is marked as an error. The application never moves it to another stream.
+- **Result:** the source is available again, or the project is unchanged. No decision is lost.
 
 ### UC-15 — Export Video
 
@@ -771,12 +801,13 @@ A project can be saved and reopened (UC-13) at any point.
 1. The application takes a snapshot and validates it for video.
 2. The application creates the render plan and starts FFmpeg.
 3. The user sees the progress.
-4. The application checks the temporary file and gives it the final name.
+4. The application checks the temporary file ([Section 12.6](#126-export-lifecycle)) and gives it the final name.
 5. The application reports success and the location of the file.
 
 - **Alternative:** a file already exists at the destination. The application asks before replacing it.
+- **Exception:** the destination is an original recording. It is refused without the option to replace it, and the user chooses another name.
 - **Exception:** validation finds errors. They are listed, and nothing is rendered. Rendering problems are handled in UC-17.
-- **Result:** a complete, checked video file exists.
+- **Result:** a video file that passed the output check exists.
 
 ### UC-16 — Export Voice-Only Audio
 
@@ -792,7 +823,7 @@ A project can be saved and reopened (UC-13) at any point.
 
 - **Alternative:** a camera selection is missing. The export continues, because it needs no picture.
 - **Exception:** no audio is selected anywhere. The export is blocked with an explanation.
-- **Result:** a complete, checked audio file exists.
+- **Result:** an audio file that passed the output check exists.
 
 ### UC-17 — Handle a Failed or Cancelled Export
 
@@ -844,14 +875,14 @@ erDiagram
 |---|---|---|
 | **User** | ID, login name, password hash with parameters, creation date | Login name is unique |
 | **Project** | ID, owner ID, name, creation and modification dates, edit document | Exactly one owner, and a non-empty name |
-| **Edit document** | Format version, project end, and the lists below | Known version, and project end after 0 |
+| **Edit document** | Format version, project end, and the lists below | Known version, and project end after 0. All IDs are unique |
 | **Participant** | ID, name | Non-empty name |
-| **Media source** | ID, participant ID (optional), path, fingerprint, duration, **offset**, default framing | Offset is a whole number of microseconds |
-| **Media stream** | Index in the file, type, codec, technical metadata | Index is unique in its source |
+| **Media source** | ID, participant ID (optional), path, fingerprint, **offset**, default framing | Offset is a whole number of microseconds |
+| **Media stream** | Index in the file, type, codec, **start** in source time, **duration**, technical metadata | Index is unique in its source. Start is not negative, and duration is greater than 0 |
 | **Cut interval** | ID, start, end | BR-10 |
 | **Video selection** | ID, start, end, source ID, stream index | Refers to a video stream |
 | **Audio selection** | ID, start, end, source ID, stream index, **gain** | Refers to an audio stream. BR-18, BR-19 |
-| **Framing override** | ID, start, end, source ID, zoom, centre | BR-22. Overrides of one source do not overlap |
+| **Framing override** | ID, start, end, source ID, zoom, centre | BR-22. Overrides of one source do not overlap (BR-36) |
 | **Export settings** | Resolution, frame rate, video and audio profile | Values from Section 13 |
 | **Render job** | ID, project ID, output type, state, temporary path, final path, error | States from Section 12.6 |
 
@@ -894,25 +925,31 @@ This illustrative document contains the complete example from Section 4.6. Times
   "sources": [
     {
       "id": "camA", "participantId": "host", "path": "/podcast/camera-a.mp4",
-      "duration": 30000000, "offset": 0,
-      "streams": [{ "index": 0, "type": "video" }, { "index": 1, "type": "audio" }],
+      "offset": 0,
+      "streams": [
+        { "index": 0, "type": "video", "start": 0, "duration": 30000000 },
+        { "index": 1, "type": "audio", "start": 0, "duration": 30000000 }
+      ],
       "defaultFraming": { "zoom": 1.0, "centerX": 0.5, "centerY": 0.5 }
     },
     {
       "id": "camB", "participantId": "guest", "path": "/podcast/camera-b.mp4",
-      "duration": 26800000, "offset": 3200000,
-      "streams": [{ "index": 0, "type": "video" }, { "index": 1, "type": "audio" }],
+      "offset": 3200000,
+      "streams": [
+        { "index": 0, "type": "video", "start": 0, "duration": 26800000 },
+        { "index": 1, "type": "audio", "start": 0, "duration": 26800000 }
+      ],
       "defaultFraming": { "zoom": 1.0, "centerX": 0.5, "centerY": 0.5 }
     },
     {
       "id": "micA", "participantId": "host", "path": "/podcast/mic-a.wav",
-      "duration": 29200000, "offset": 800000,
-      "streams": [{ "index": 0, "type": "audio" }]
+      "offset": 800000,
+      "streams": [{ "index": 0, "type": "audio", "start": 0, "duration": 29200000 }]
     },
     {
       "id": "micB", "participantId": "guest", "path": "/podcast/mic-b.wav",
-      "duration": 31400000, "offset": -1400000,
-      "streams": [{ "index": 0, "type": "audio" }]
+      "offset": -1400000,
+      "streams": [{ "index": 0, "type": "audio", "start": 0, "duration": 31400000 }]
     }
   ],
   "cuts": [{ "id": "cut1", "start": 12000000, "end": 18000000 }],
@@ -933,7 +970,7 @@ This illustrative document contains the complete example from Section 4.6. Times
   ],
   "exportSettings": {
     "width": 1920, "height": 1080, "frameRate": "25/1",
-    "videoProfile": "mp4-h264-aac", "audioProfile": "wav-pcm"
+    "videoProfile": "mp4-h264-aac", "audioProfile": "wav-pcm-s24"
   }
 }
 ```
@@ -948,25 +985,60 @@ The same edit document, unchanged recordings and the same export settings must p
 
 ### 8.1 Validation rules
 
-An **error** blocks the affected output type. A **warning** informs the user but blocks nothing. Rules apply only to kept moments, so a problem inside a cut is ignored.
+An **error** blocks the affected output type. A **warning** informs the user but blocks nothing. Validation has three stages, and they always run in this order:
+
+1. **Structure:** is the complete edit document usable? This includes decisions inside cuts.
+2. **Composition:** are the decisions complete and possible at every kept moment? Problems inside a cut are ignored.
+3. **Output:** can the chosen output be created now from these files, at this destination?
+
+Cuts are merged and segments are calculated only after stage 1. Validation never changes the edit document.
+
+**Stage 1: structure**
+
+| ID | Check | Effect if it fails | Video export | Voice-only export |
+|---|---|---|---|---|
+| V-15 | The format version is known | Document | Error | Error |
+| V-16 | All required fields exist and have the right type | Document | Error | Error |
+| V-17 | All IDs are present and unique, and a stream index occurs once in its source | Document | Error | Error |
+| V-20 | The project end is after 0 | Timeline | Error | Error |
+| V-03 | Every interval is valid (BR-10) | Timeline for a cut, otherwise decision | Error | Error, except for camera and framing intervals |
+| V-18 | Every referenced participant, source and stream exists | Decision | Error | Error, if it concerns audio |
+| V-19 | Camera selections use video streams, and audio selections use audio streams | Decision | Error | Error, if it concerns audio |
+| V-21 | The start of a used stream is not negative, and its duration is greater than 0 | Decision | Error | Error, if it concerns audio |
+| V-10 | Gain is inside the allowed range | Decision | Error | Error |
+| V-12 | Zoom and pan stay inside the source picture | Decision | Error | Not checked |
+| V-22 | Overrides of one source do not overlap (BR-36) | Decision | Error | Not checked |
+
+| Effect | Meaning |
+|---|---|
+| **Document** | The project is not opened for editing. The stored version stays unchanged |
+| **Timeline** | The project can be opened, repaired and saved, but no segments can be calculated. Stage 2 does not run |
+| **Decision** | Only this decision is unusable. It stays in the document and is marked. Stage 2 runs without it, and does not report the same problem twice |
+
+**Stage 2: composition**
+
+| ID | Check | Video export | Voice-only export |
+|---|---|---|---|
+| V-04 | At least one moment is kept after all cuts | Error | Error |
+| V-05 | A camera is selected at every kept moment | Error | Not checked |
+| V-06 | No two camera selections overlap | Error | Not checked |
+| V-07 | The selected video stream covers its interval (BR-05) | Error | Not checked |
+| V-08 | Each selected audio stream covers its interval (BR-05) | Error | Error |
+| V-09 | No audio stream is selected twice at one moment | Error | Error |
+| V-11 | At least one audio stream is selected at every kept moment | Warning | Warning, or an error if no audio is selected at all |
+
+**Stage 3: output**
 
 | ID | Check | Video export | Voice-only export |
 |---|---|---|---|
 | V-01 | Every used recording can be found and read | Error | Error, if its audio is used |
-| V-02 | Every used recording matches its fingerprint | Warning | Warning, if its audio is used |
-| V-03 | Every interval is valid (BR-10) | Error | Error, except for camera and framing intervals |
-| V-04 | At least one moment is kept after all cuts | Error | Error |
-| V-05 | A camera is selected at every kept moment | Error | Not checked |
-| V-06 | No two camera selections overlap | Error | Not checked |
-| V-07 | The selected camera covers its interval | Error | Not checked |
-| V-08 | Each selected audio stream covers its interval | Error | Error |
-| V-09 | No audio stream is selected twice at one moment | Error | Error |
-| V-10 | Gain is inside the allowed range | Error | Error |
-| V-11 | At least one audio stream is selected at every kept moment | Warning | Warning, or an error if no audio is selected at all |
-| V-12 | Zoom and pan stay inside the source picture | Error | Not checked |
+| V-02 | Every used recording matches its fingerprint | Error | Error, if its audio is used |
 | V-13 | The destination is writable, and the estimated size fits on the disk | Error | Error |
+| V-14 | The destination is not an original recording (BR-37) | Error | Error |
 
-V-13 is checked when the user starts an export. All other rules can be checked at any time.
+V-13 and V-14 are checked when the user starts an export. V-14 is checked again directly before the final rename. All other rules can be checked at any time. V-02 is an error because the stored stream times may be wrong for a changed file. The user solves it by confirming the changed file (UC-14).
+
+**How V-14 compares files.** Comparing path text is not enough, because one file can have several paths. The main process resolves both paths, including symbolic links, and compares the file identity given by the operating system, such as device and file number. This also recognises hard links and different spellings of one path. The stored path of a missing recording is refused as well. If the identity of an existing file cannot be determined, the application does not replace it.
 
 ### 8.2 Message style
 
@@ -984,19 +1056,41 @@ The application does not choose another camera on its own, because the video wou
 | **E-02** | Unsupported container or codec | Inspection against the supported list | The format found, and the supported formats | Reject the file | Convert the recording and import it again |
 | **E-03** | Expected stream missing | Inspection | "This video contains no audio", for example | Import the streams that exist | Use another source for this stream |
 | **E-04** | Offset is not a valid number | Input check | The accepted form | Keep the previous offset | Enter a valid number |
-| **E-05** | Invalid interval | V-03 | The interval and why it is invalid | Do not create it. If found in a saved project, mark it | Correct the start or end |
+| **E-05** | Invalid interval or project end | V-03, V-20 | The interval and why it is invalid | Do not create it. If found in a saved project, mark it | Correct the start or end |
 | **E-06** | Camera missing, conflicting or outside coverage | V-05 to V-07 | The interval and the camera | Block video export | Choose a camera, or cut the interval |
 | **E-07** | Selected audio outside coverage or duplicated | V-08, V-09 | The interval and the stream | Block both exports | Shorten or remove the selection |
-| **E-08** | Invalid gain or framing | V-10, V-12 | The value and the allowed range | Block affected exports | Enter a valid value |
+| **E-08** | Invalid gain or framing, or overlapping overrides | V-10, V-12, V-22 | The value and the allowed range | Block affected exports | Enter a valid value |
 | **E-09** | Empty composition | V-04 | "All content has been cut" | Block both exports | Remove or shorten a cut |
 | **E-10** | Missing recording | V-01 | File name and last known path | Keep all decisions | Relink the file (UC-14) |
 | **E-11** | FFmpeg or FFprobe missing | Check at start and before use | Which functions are unavailable | Editing and saving still work | Repair the installation |
 | **E-12** | Not enough disk space, or destination not writable | V-13, or during rendering | Required and available space, or the folder | Do not start, or stop and remove the temporary file | Free space or choose another folder |
 | **E-13** | Rendering failed | FFmpeg exit code, output check or final rename | A readable reason, with technical details on request | Remove the temporary file, keep the project | Correct the cause and export again |
 | **E-14** | Export cancelled | User action | "Export cancelled" | Stop FFmpeg, remove the temporary file | Start again at any time |
-| **E-15** | Unknown newer project version | Format version | Which application version is needed | Do not open or change the project | Update the application |
+| **E-15** | Unknown newer project version | V-15 | Which application version is needed | Do not open or change the project | Update the application |
 | **E-16** | Saving failed | Database error | "The project was not saved" and the reason | Keep the last saved version and the open edits | Solve the cause and save again |
 | **E-17** | Application closed during an export | Unfinished render job at the next start | A note that the export did not finish | Remove the temporary file | Export again |
+| **E-18** | Damaged project document | V-16, V-17 | "This project cannot be read", with details on request | Do not open it. Keep the stored version unchanged | Use a recovery copy (FR-11.6) or a backup, if one exists |
+| **E-19** | Broken reference or wrong stream | V-18, V-19, V-21 | The decision and the missing or unsuitable stream | Keep and mark the decision. Block affected exports | Choose another stream, or remove the decision |
+| **E-20** | Destination is an original recording | V-14 | "This file is an original recording and cannot be replaced" | Do not start, or stop before the final rename | Choose another name or folder |
+| **E-21** | Recording has changed | V-02, or the fingerprint during relinking | File name and what changed | Keep all decisions. Use the file only after confirmation | Confirm the changed file, or select the right one (UC-14) |
+
+### 8.4 Preview of unfinished or invalid projects
+
+Errors block an export, but not the preview of everything that is still valid. The preview never changes a decision and never guesses a replacement.
+
+| Situation at the playhead | Picture | Sound | Message |
+|---|---|---|---|
+| No camera selected | Placeholder | Continues | "No camera selected" |
+| Two cameras selected | Placeholder, neither camera is shown | Continues | Both camera names |
+| Camera file missing or changed (V-01, V-02), or its stream has no content here | Placeholder | Continues | The camera and the reason |
+| Audio file missing or changed (V-01, V-02), or its stream has no content here | Continues | This stream is silent, and the others play | The stream and the reason |
+| No audio selected | Continues | Silence | Warning V-11 |
+| Invalid gain, or one stream selected twice | Continues | This stream is silent, and the others play | The stream and the value or conflict |
+| Invalid framing, or overlapping overrides | Whole source picture without framing | Continues | "Framing is invalid" |
+| Decision with a broken reference, wrong stream type or invalid interval | As if the decision were not available | As if the decision were not available | The decision and the reason |
+| Invalid cut or project end | The edited preview stops. Single recordings can still be played | The same | The interval or value to correct |
+| Everything has been cut | Playback does not start | Playback does not start | "All content has been cut" |
+| Damaged or newer project document | Project is not opened | Project is not opened | E-15 or E-18 |
 
 ---
 
@@ -1098,8 +1192,8 @@ The comparison is based on documentation, not on measurements in this project. T
 | **Compatibility** | Formats of the web engine | Processes decoded sound | Codecs of the web engine. Needs a library to read files [6] | Formats included in the build | Many formats, depending on the build |
 | **Responsiveness** | Good for normal playback | Good | Good, if decoding is fast enough | Not suited to interactive use | Not suited to every playhead movement |
 | **Timing control** | Limited, each element plays on its own | Precise scheduling on one audio clock | Single frames | Exact timestamps | Exact timestamps |
-| **Processing** | Handled by the browser | Low for simple mixing | Must be managed by the application | Much slower than native, according to the project [7] | Full use of the computer |
-| **Memory** | Managed by the browser | High if long files are decoded completely | Must be managed by the application | Input limited to 2 GB, according to the project [7] | Works on files in parts |
+| **Processing** | Handled by the browser | Low for simple mixing | Must be managed by the application | Encoding is several times slower than native, according to the project [7] | Full use of the computer |
+| **Memory** | Managed by the browser | High if long files are decoded completely | Must be managed by the application | Input files can stay outside WebAssembly memory. FFmpeg's own memory can grow to at most 4 GB in the current 32-bit version [7] | Works on files in parts |
 | **Security** | Runs in the browser sandbox | Runs in the browser sandbox | Runs in the browser sandbox | Runs in the browser sandbox | Separate program, needs safe arguments |
 | **Implementation** | Simple | Moderate | Complex | Moderate | Moderate, because of complex filter graphs |
 | **Deployment** | Included | Included | Included | Extra download | Must be packaged for each system |
@@ -1107,6 +1201,8 @@ The comparison is based on documentation, not on measurements in this project. T
 | **Planned role** | **Preview picture** | **Preview sound** | Alternative for preview | Not planned | **Export** |
 
 **The trade-off.** Browser APIs react quickly but give less control over timing and formats. Native FFmpeg gives control and wide format support, but it is not interactive.
+
+**Why not FFmpeg in WebAssembly for the export?** It would avoid packaging a separate program, and large input files do not rule it out. Native FFmpeg is still proposed, because podcast episodes are long, encoding is faster, memory is not limited by a 32-bit address space, and the build and its formats can be chosen. Limits of the WebAssembly version can change between versions, so this decision does not depend on one fixed number.
 
 **Proposed: both.** Media elements and Web Audio create the preview, and native FFmpeg creates the export. The disadvantage is that two engines could produce different results. The shared timeline core removes one cause, because both receive the same segments. It cannot remove differences in decoding, scaling or playback timing, so these must be measured.
 
@@ -1144,7 +1240,13 @@ The comparison is based on documentation, not on measurements in this project. T
 
 The fingerprint combines the file size with a hash of parts of the content. It recognises a moved file quickly, but a hash of selected parts cannot detect every possible change.
 
-Streams in one file may start at slightly different times. The application keeps this difference and treats the earliest start as source time 0.
+Streams in one file may start at slightly different times. The application keeps this difference:
+
+- The earliest start of any stream in the file is the **source origin**. It is source time 0.
+- **source time = decoded timestamp in seconds − source origin.** This converts the timestamps of every stream to the same clock.
+- The start of each stream is its first timestamp minus the source origin. It is stored with the duration of the stream and used for coverage (BR-05).
+
+The offset still belongs to the file (BR-06), so BR-03 is the same for all its streams. Rendering and preview use the same conversion. Whether the start and duration reported by FFprobe are exact enough for every format must be tested.
 
 ### 12.2 Manual synchronisation
 
@@ -1183,8 +1285,9 @@ sequenceDiagram
 | **Active segment** | The timeline core finds the segment that contains the playhead |
 | **Cuts and camera changes** | The next segment is prepared before the current one ends |
 | **Correction** | A small difference is corrected by changing the picture's playback speed slightly. A large difference is corrected by moving to the right position |
-| **Framing and gain** | The picture is cropped and scaled in the interface. Gain is applied before mixing |
+| **Framing and gain** | The picture is cropped and scaled in the interface. Gain is applied before mixing, and the clipping rule BR-35 after it |
 | **Proxy media** | Used only if the originals do not play smoothly. Proxies keep the same timing |
+| **Invalid decisions** | Handled as defined in [Section 8.4](#84-preview-of-unfinished-or-invalid-projects) |
 
 The limit between a small and a large difference is not known yet. The correction method is untested.
 
@@ -1194,7 +1297,7 @@ The limit between a small and a large difference is not known yet. The correctio
 
 ### 12.4 Render plan
 
-The timeline core creates the plan from the snapshot:
+The timeline core creates the plan from the snapshot, after all three validation stages have found no errors:
 
 1. Merge the cuts and calculate the kept intervals.
 2. Divide them at every point where a camera, audio selection, gain or framing changes.
@@ -1213,12 +1316,15 @@ The table in [Section 4.6](#46-complete-worked-example) is the render plan of th
 | Apply framing | `crop`, `scale` | Cut out the visible area and fill the output |
 | Make streams equal | Frame-rate conversion, audio resampling, pixel and channel format | Segments can be joined only if their properties match |
 | Apply gain and mix | `volume`, `amix` with `normalize=0` | Follow the mixing rule BR-20 |
+| Limit at full scale | Conversion of the mix to an integer sample format before encoding | Follow the clipping rule BR-35. To be confirmed by TC-47 |
 | Fill silence | Generated silent audio | Keep picture and sound equally long when no stream is active |
 | Join | `concat` | Create the complete episode |
 
 Black borders (`pad`) are not needed in the baseline, because BR-22 always fills the picture. They would be needed for multiple video layouts.
 
 This is a proposed set of operations, not one fixed command. The graph depends on the project and its sources. For projects with many segments, a single graph could become too large. The alternative is to render segments separately and join them. Prototype 2 compares both.
+
+**Clipping.** FFmpeg's documentation warns of heavy clipping when `normalize` is switched off [1]. The peak of the mix is therefore measured before it is limited, so that the application can report clipping after the export. In the preview, the same limit is applied before the sound reaches the output device. That both give the same result is a requirement, not a tested fact.
 
 **Known limitation:** a cut in the middle of a sound can cause an audible click. Fades would hide it, but they are an optional extension.
 
@@ -1233,8 +1339,8 @@ stateDiagram-v2
   Rendering --> Verifying: FFmpeg finished
   Rendering --> RenderingFailed: error
   Rendering --> Cancelled: user cancels
-  Verifying --> Completed: file is correct
-  Verifying --> RenderingFailed: file is incomplete or cannot be renamed
+  Verifying --> Completed: output checks passed
+  Verifying --> RenderingFailed: output check or rename failed
   Completed --> [*]
   ValidationFailed --> [*]
   RenderingFailed --> [*]
@@ -1262,11 +1368,22 @@ sequenceDiagram
 |---|---|
 | **Temporary file** | It has a unique name, such as `episode.partial-7f3a.mp4`, in the destination folder. Renaming then does not have to copy the file to another disk |
 | **Verification** | The file can be read, has the expected streams, and has the expected length within a documented tolerance |
+| **Destination** | It is checked at the start and again directly before the final rename. An original recording is always refused (BR-37, V-14) |
 | **Final name** | The file is renamed only after verification. If another file has appeared at the destination, the application asks again |
 | **Existing file** | An older episode is replaced only in this last step. If the export fails, it is still there |
 | **Cleanup** | The temporary file is removed after failure or cancellation. After a crash, it is found through the stored render job |
 
-Verification shows that the file is complete. It cannot show that every camera change is correct. That is the purpose of the tests in [Section 15](#15-testing-and-traceability).
+**What the output check can establish**
+
+| Check | Shows | Does not show |
+|---|---|---|
+| FFmpeg ends with exit code 0 | FFmpeg reported no fatal error | That the output is the intended edit |
+| The file exists and is not empty | Something was written | That it can be played |
+| FFprobe can read it | The container and stream information are readable | That every frame can be decoded |
+| Streams and their properties | Expected codecs, resolution, frame rate, sample rate and channels | That the right sources were used |
+| Duration | The length is within the tolerance | That every cut is in the right place |
+
+"Completed" means that these checks passed. They do **not** prove that every frame can be decoded or that every editing decision is correct. Full decoding and correct content are checked with reference recordings in [Section 15](#15-testing-and-traceability).
 
 ---
 
@@ -1284,7 +1401,7 @@ A file extension does not prove that a file can be used, because the codec insid
 | Video | MP4, MOV | H.264 video with AAC or PCM audio |
 | Audio | WAV, MP3, M4A | PCM, MP3, AAC |
 
-A combination becomes *supported* only after it passes import, preview and export tests.
+A combination becomes *supported* only after it passes import, preview and export tests. TC-56 records the result of each combination in a compatibility table.
 
 ### 13.2 Proposed output profiles
 
@@ -1293,14 +1410,15 @@ A combination becomes *supported* only after it passes import, preview and expor
 | Container | MP4 | WAV |
 | Picture | H.264, 1920 × 1080 | None |
 | Frame rate | One constant rate for the whole output | Not applicable |
-| Sound | AAC, 48 kHz, stereo | PCM, 48 kHz, stereo |
+| Sound | AAC, 48 kHz, stereo | PCM, signed 24-bit integer, 48 kHz, stereo |
 
 ### 13.3 Assumptions
 
 - Sources with different resolutions, frame rates or sample rates are converted to the output profile.
 - Recordings with a variable frame rate are converted by time, not by frame number.
-- Mono microphones are copied to both stereo channels at unchanged level. This must be set explicitly for export, because FFmpeg and Web Audio do not use the same default level when they convert mono to stereo. TC-22 checks the result.
+- Mono microphones are copied to both stereo channels at unchanged level. This must be set explicitly for export, because FFmpeg and Web Audio do not use the same default level when they convert mono to stereo. TC-48 checks the result.
 - The licence of FFmpeg depends on the build. A build with the H.264 encoder libx264 falls under the GPL [11]. This must be documented when the application is packaged.
+- 24-bit PCM is a design assumption until it is tested. It leaves more room for quiet voices than 16-bit, and it needs about 1 GB per hour (48,000 × 2 channels × 3 bytes per second). An ordinary WAV file is limited to 4 GB, which is about 4 hours.
 
 ### 13.4 Performance limits
 
@@ -1315,6 +1433,7 @@ The main cost factors are resolution, codec, the number of sources played togeth
 | **Isolation** | Context isolation and sandboxing stay enabled, and Node.js integration stays off in the interface. This follows Electron's recommendations [5] |
 | **IPC and preload bridge** | Only named requests are available. The main process checks the sender and all arguments of each request |
 | **File paths** | The interface refers to a source by ID, not by path. New files are chosen in the system's file dialog |
+| **Original recordings** | The main process refuses them as an export destination. It compares file identity, not only path text (V-14) |
 | **Starting FFmpeg** | Arguments are passed as a list, never as command text. A file name therefore cannot be executed as a command |
 | **Passwords** | Argon2id is preferred, and scrypt is the alternative if Argon2id cannot be packaged reliably. This follows OWASP [12] |
 | **Project ownership** | The main process checks the owner on every request |
@@ -1404,7 +1523,7 @@ One frame is proposed because the picture cannot change at a finer step. Results
 | **TC-23** | FR-08.4, FR-08.5 | Grid picture | Set default and override | Correct area in preview and export | M |
 | **TC-24** | FR-09 | Example | Play across the cut and jump to 20 s | Cut is skipped. Correct sources are active | E, M |
 | **TC-25** | FR-09.4 | TC-17 | Preview at 25 s | Message instead of a picture | E |
-| **TC-26** | FR-10.1 | Example | Export video | 24 s file with aligned flash and clap | M |
+| **TC-26** | FR-10.1 | Example | Export video, and decode the complete file | 24 s file with aligned flash and clap. Decoding reports no error | M |
 | **TC-27** | FR-10.2 | TC-17 | Export voice-only | 24 s file with the same mix | M |
 | **TC-28** | FR-10.4 | Export running | Change a cut | Running export is unaffected | I |
 | **TC-29** | FR-10.5 | Export running | Stop FFmpeg | Error, no final file, project unchanged | I |
@@ -1417,39 +1536,58 @@ One frame is proposed because the picture cannot change at a finer step. Results
 | **TC-36** | FR-12.3 | Project with errors | Save and reopen | Draft and errors are restored | I |
 | **TC-37** | FR-12.6 | Moved recording | Relink | All decisions are kept | I |
 | **TC-38** | BR-01 | Checksums taken | Complete workflow | All recordings are unchanged | E |
-| **TC-39** | FR-12.1, FR-12.2, FR-12.4 | Example, with one fault at a time for V-01 to V-13 | Validate for both output types | Each fault gives the error, warning or no message listed in Section 8.1, with its source or interval | U, I |
+| **TC-39** | FR-12.1, FR-12.2, FR-12.4 | Example, with one fault at a time for each rule of stages 2 and 3 | Validate for both output types | Each fault gives the error, warning or no message listed in Section 8.1, with its source or interval | U, I |
+| **TC-40** | BR-05, V-07, V-08 | Offset +2 s. Video `[0, 20)` and audio `[0.5, 19)` in source time | Request 2.25, 2.5, 21.0 and 21.5 s. Validate an audio selection `[2, 22)` | Video has content at all four times. Audio has content only at 2.5 s, from source time 0.5 s. Errors for `[2, 2.5)` and `[21, 22)` | U |
+| **TC-41** | FR-05.6, BR-33 | Example | Move the zero point 2 s later. Then start the camera and Microphone A selections at 2 s, and repeat | First move is refused, lists both selections and changes nothing. Second move succeeds, with the same source times | U |
+| **TC-42** | FR-05.6, BR-34 | Example | Move the zero point 2 s earlier, then validate | Cut is `[14, 20)` and the output lasts 26 s. Error V-05 for `[0, 2)`, warning V-11 for `[0, 2.8)`. No decision is added | U |
+| **TC-43** | FR-10.8, BR-37, V-14 | Original recording, with a symbolic link and a hard link to it | Export to the original, to each link and to another spelling of its path. Confirm every question | Every export is refused. Checksum of the original is unchanged | I |
+| **TC-44** | FR-09.6 | One project for each row of Section 8.4 | Open and play | Picture, sound and message match the row. Edit document is unchanged | I, E |
+| **TC-45** | FR-07.4, BR-19 | Tone with amplitude 0.5 | Export voice-only with −6, 0 and +6 dB | Amplitudes 0.251, 0.500 and 0.998. *Provisional* tolerance ±0.1 dB | M |
+| **TC-46** | FR-07.3, BR-20 | Two identical tones with amplitude 0.4, in phase | Mix at 0 dB and −3 dB | Amplitude 0.683, without automatic reduction. Same tolerance | U, M |
+| **TC-47** | FR-07.7, FR-07.8, BR-35 | Two identical tones with amplitude 0.8, in phase | Mix at 0 dB and −3 dB in preview and export | Calculated peak is 1.366. Output is limited at full scale, and clipping is shown in both | U, M |
+| **TC-48** | Section 13.3 | Mono tone with amplitude 0.5 | Preview and export in stereo | Both channels have amplitude 0.5. Same tolerance | M |
+| **TC-49** | FR-03.2, FR-07.2, BR-17 | Camera A visible, and a distinct tone embedded in Camera B | Select the sound of Camera B for `[18, 24)`. Export video and voice-only | Tone of Camera B at output time `[12, 18)` in both files. Video shows only Camera A | M |
+| **TC-50** | FR-03.4, E-02 | Undamaged MP4 file with a codec outside the supported list, and a supported file | Import both | Only the first is rejected. The message names its codec and the supported formats | I |
+| **TC-51** | FR-05.2 to FR-05.5 | Two recordings of one flash and clap, known offset +3.2 s. Automatic help is not used | Align the clap by hand, save, reopen and export | Stored offset is within one output frame of +3.2 s. A later clap is also aligned in the export | E, M |
+| **TC-52** | FR-08.5, FR-08.6, BR-36 | Override `[10, 20)` with zoom 1.2 | Add `[15, 25)` with zoom 1.5 to the same source. Then remove it | Zoom 1.2, 1.5 and 1.5 at 12, 17 and 23 s. After removal: 1.2, default and default | U |
+| **TC-53** | FR-12.1, V-03, V-10, V-12, V-15 to V-22 | Stored documents, each with one structural fault, also inside a cut | Open and validate | Effect and message match stage 1 in Section 8.1. No segments are calculated after a document or timeline fault. Stored version is unchanged | U, I |
+| **TC-54** | FR-12.7 | Replacement with different content: shorter, and without one used stream | Relink, cancel, then relink and confirm | File is inspected and differences are shown. Cancelling changes nothing. After confirmation, metadata is updated, affected selections are marked, and none moves to another stream | I |
+| **TC-55** | FR-01.4 | Two users with projects | As user 2, send requests to rename, change, save, delete, render and relink a project of user 1, and to read its media and proxies | Every request is refused in the main process. Nothing is changed | I |
+| **TC-56** | FR-03, Section 13.1 | One file for each candidate combination of container and codecs | Import, preview and export each | The three results are recorded for each combination. Only combinations that pass all three are called supported | I, M |
+| **TC-57** | BR-38 | Example, then the example with an additional cut `[24, 30)` | Play to the end, and convert the end boundary | `L` is 24 s, then 18 s. It belongs to project time 30 s, then 24 s. Nothing is played at `L` | U |
+| **TC-58** | FR-10.5, BR-27 | Rendering finished | Replace the temporary file with a shortened file, then with one without sound | Both fail the output check. No final file is created | I |
 
 ### 15.5 Traceability
 
 | Official requirement | Functional requirement | Use case | Test case |
 |---|---|---|---|
-| User accounts | FR-01 | UC-01 | TC-01, TC-02 |
+| User accounts | FR-01 | UC-01 | TC-01, TC-02, TC-55 |
 | Project management | FR-02 | UC-02 | TC-03 |
-| Importing audio and video sources | FR-03 | UC-03, UC-05 | TC-04, TC-05, TC-38 |
-| Audio embedded in video | FR-03.2, FR-07.2 | UC-03, UC-05, UC-09 | TC-04, TC-20 |
+| Importing audio and video sources | FR-03 | UC-03, UC-05 | TC-04, TC-05, TC-38, TC-50, TC-56 |
+| Audio embedded in video | FR-03.2, FR-07.2 | UC-03, UC-05, UC-09 | TC-04, TC-40, TC-49 |
 | Assigning sources to participants | FR-04 | UC-04 | TC-06 |
-| Shared timeline and zero point | FR-05, FR-06.1, FR-06.2 | UC-06 | TC-07 to TC-09 |
-| Removing unwanted intervals | FR-06.5, FR-06.6 | UC-07 | TC-10 to TC-15 |
-| Selecting audible tracks | FR-07.1 | UC-09 | TC-19, TC-20 |
+| Shared timeline and zero point | FR-05, FR-06.1, FR-06.2 | UC-06 | TC-07 to TC-09, TC-40 to TC-42, TC-51 |
+| Removing unwanted intervals | FR-06.5, FR-06.6 | UC-07 | TC-10 to TC-15, TC-57 |
+| Selecting audible tracks | FR-07.1 | UC-09 | TC-19, TC-20, TC-40, TC-49 |
 | Selecting the visible track | FR-08.1 to FR-08.3 | UC-08 | TC-16 to TC-18 |
-| Simultaneous mixing | FR-07.3 | UC-09 | TC-20 to TC-22 |
-| Adjustable gain | FR-07.4 | UC-09 | TC-20 |
+| Simultaneous mixing | FR-07.3, FR-07.8 | UC-09 | TC-20 to TC-22, TC-46 to TC-48 |
+| Adjustable gain | FR-07.4 | UC-09 | TC-20, TC-45 |
 | Default pan–zoom | FR-08.4 | UC-10 | TC-23 |
-| Timeline pan–zoom overrides | FR-08.5 | UC-10 | TC-23 |
-| Interactive preview | FR-09 | UC-11 | TC-24, TC-25 |
-| Local rendering | FR-10.1 | UC-15 | TC-26, TC-28 |
+| Timeline pan–zoom overrides | FR-08.5, FR-08.6 | UC-10 | TC-23, TC-52 |
+| Interactive preview | FR-09 | UC-11 | TC-24, TC-25, TC-44 |
+| Local rendering | FR-10.1, FR-10.8 | UC-15 | TC-26, TC-28, TC-43, TC-56, TC-58 |
 | Voice-only output | FR-10.2 | UC-16 | TC-27 |
 | Persistent project metadata | FR-11.1 | UC-13 | TC-33, TC-34 |
 | Persistent synchronisation data | FR-11.2, FR-11.3 | UC-13 | TC-33 |
 | Persistent editing decisions | FR-11.2, FR-11.3 | UC-13 | TC-33, TC-35, TC-36 |
-| Validation | FR-12.1 to FR-12.4 | UC-12 | TC-15, TC-17 to TC-19, TC-39 |
-| Error handling | FR-10.5, FR-12 | UC-12, UC-14, UC-17 | TC-05, TC-29 to TC-32, TC-37 |
+| Validation | FR-12.1 to FR-12.4 | UC-12 | TC-15, TC-17 to TC-19, TC-39, TC-53 |
+| Error handling | FR-10.5, FR-12 | UC-12, UC-14, UC-17 | TC-05, TC-29 to TC-32, TC-37, TC-43, TC-50, TC-54, TC-58 |
 
 | Official research requirement | Where it is addressed |
 |---|---|
 | Compare client-side media processing, and browser with native tools | Section 11.2 |
 | Justify preview and rendering pipelines | Sections 11.2, 12.3 and 12.5 |
-| Define supported formats, rendering and export assumptions | Section 13 |
+| Define supported formats, rendering and export assumptions | Section 13, TC-56 |
 | Discuss performance limitations | Sections 13.4 and 15.1 |
 | Define a reproducible timeline and edit-decision model | Sections 4 and 7 |
 | Explain offsets, cuts, selection, gain and framing | Section 4 |
@@ -1499,8 +1637,8 @@ With low confidence, the application recommends manual alignment. The threshold 
 
 ### 16.2 Suggestions for editing
 
-- **Activity:** the audio level (RMS energy) or voice activity detection shows when a microphone contains speech. Short changes are smoothed, and different thresholds for starting and stopping (hysteresis) prevent rapid switching.
-- **Camera suggestion:** if only the guest's microphone is active, the guest's camera is suggested. If both or neither are active, the current camera stays. A minimum shot length avoids restless changes.
+- **Activity:** the audio level (RMS energy) shows when a microphone picks up sound. A high level can also be laughter, noise or the other speaker, so it does not prove speech. Voice activity detection estimates whether the sound is speech. Both are candidate inputs for suggestions. Short changes are smoothed, and different thresholds for starting and stopping (hysteresis) prevent rapid switching.
+- **Camera suggestion:** if only the guest's microphone appears active, the guest's camera is suggested. If both or neither are active, the current camera stays. A minimum shot length avoids restless changes.
 - **Silence suggestion:** long pauses are marked as possible cuts. A pause can be meaningful, so nothing is removed automatically.
 
 This analysis detects activity on a microphone that the user has already assigned to a participant. It does **not** recognise a person by voice. Microphones that also pick up the other speaker can lead to wrong suggestions.
@@ -1511,7 +1649,7 @@ This analysis detects activity on a microphone that the user has already assigne
 
 | Stage | Work | Depends on | Finished when |
 |---|---|---|---|
-| **1. Prove** | Timeline core with unit tests, and the three prototypes | This specification | TC-07 to TC-15 and TC-17 to TC-19 pass, and the preview method is decided |
+| **1. Prove** | Timeline core with unit tests, and the three prototypes | This specification | TC-07 to TC-15, TC-17 to TC-19, TC-40 to TC-42, TC-52 and TC-57 pass, and the preview method is decided |
 | **2. Foundation** | Application shell, bridge, accounts, projects, storage, import, participants, offsets | Stage 1 | An aligned project survives closing and reopening |
 | **3. Edit and preview** | Cuts, selections, gain, framing, validation display, preview | Stage 2 | The worked example can be edited and played |
 | **4. Export and evaluate** | Both exports, failure handling, complete tests, user sessions, documentation | Stage 3 | All P0 acceptance criteria are checked and the results are documented |
@@ -1531,7 +1669,7 @@ The order follows the risk. A mistake in the timeline core or preview would affe
 | **D-02** | Browser playback for preview, native FFmpeg for export | Each fits its task | The two results differ too much |
 | **D-03** | Timeline core shared by all parts | One meaning for each decision | Not expected to change |
 | **D-04** | SQLite with one JSON edit document | Safe saving, and one source of truth | The supervisor expects a server or a project file |
-| **D-05** | One offset per file | Streams in a file share a clock | Prototype 3 shows strong drift |
+| **D-05** | One offset per file, and a separate start for each stream | Streams in a file share a clock, but may start at different times | Prototype 3 shows strong drift |
 | **D-06** | Time in whole microseconds | Exact and simple | Frame tests show visible errors |
 | **D-07** | Local accounts | Media and work stay on one computer | The assignment expects accounts on several computers |
 | **D-08** | Adding streams without automatic volume reduction | Preview and export stay equal, and the user controls the level | Clipping occurs too often in practice |
@@ -1545,6 +1683,8 @@ The order follows the risk. A mistake in the timeline core or preview would affe
 | Which operating system is the tested baseline? | Supervisor and available hardware |
 | Are the provisional targets in Section 15.2 suitable? | Supervisor and prototypes 1 and 2 |
 | Which codecs are supported? | Format tests |
+| Are the stream start times reported by FFprobe exact enough? | Format tests and prototype 2 |
+| Does renaming safely replace an existing file on the baseline system? | Test in stage 4 |
 | Are the rounding rules BR-29 to BR-32 accurate enough? | Unit tests and prototype 2 |
 | How much drift is acceptable, and how long may a recording be? | Prototype 3 |
 | How many tracks, and which resolution, are practical? | Performance tests |
@@ -1573,7 +1713,7 @@ The main risks are an unsynchronised preview, differences between preview and ex
 4. Tauri, *Webview Versions*: <https://v2.tauri.app/reference/webview-versions/>
 5. Electron, *Security*: <https://www.electronjs.org/docs/latest/tutorial/security>
 6. MDN, *WebCodecs API*: <https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API>
-7. ffmpeg.wasm, *FAQ*: <https://github.com/ffmpegwasm/ffmpeg.wasm/blob/main/apps/website/docs/faq.md>
+7. ffmpeg.wasm, *FAQ*: <https://github.com/ffmpegwasm/ffmpeg.wasm/blob/main/apps/website/docs/faq.md>. This page changes with new versions. The statements here describe the version of 2 January 2027.
 8. SQLite, *SQLite As An Application File Format*: <https://www.sqlite.org/appfileformat.html>
 9. ITU-R, *Recommendation BT.1359-1: Relative timing of sound and vision for broadcasting*, 1998: <https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.1359-1-199811-I!!PDF-E.pdf>
 10. MDN, *HTMLVideoElement: requestVideoFrameCallback()*: <https://developer.mozilla.org/en-US/docs/Web/API/HTMLVideoElement/requestVideoFrameCallback>
@@ -1581,4 +1721,4 @@ The main risks are an unsynchronised preview, differences between preview and ex
 12. OWASP, *Password Storage Cheat Sheet*: <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>
 13. C. H. Knapp and G. C. Carter, "The generalized correlation method for estimation of time delay", *IEEE Transactions on Acoustics, Speech, and Signal Processing*, vol. 24, no. 4, pp. 320–327, 1976, doi:10.1109/TASSP.1976.1162830.
 
-Online sources were accessed on 30 December 2026.
+Online sources were accessed on 30 December 2026. Sources 1 and 7 were checked again on 2 January 2027.
