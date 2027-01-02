@@ -27,6 +27,8 @@ Supervisor: Gergely Laborci
 Project ID: 2026-LG-01  
 Presentation 1
 
+**Planned design, not implemented software**
+
 ***
 
 <!-- @set-align left -->
@@ -434,6 +436,8 @@ The recordings still contain these six seconds. If the editor changes their mind
 <!-- @slide-gradient down zinc-950 -> teal-950 -->
 
 # Journey 2 · Choose picture and sound
+
+*Concept of the planned timeline, not a screenshot*
 
 ```mermaid
 block-beta

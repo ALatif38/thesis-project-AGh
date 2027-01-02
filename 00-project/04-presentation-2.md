@@ -378,7 +378,7 @@ The larger download is the price, and I think it is acceptable here.
 | :--- | :--- | :--- | :--- |
 | **Media elements and Web Audio** | Simple playback, with mixing and gain | Each video keeps its own clock and can drift | Preview, first choice |
 | **WebCodecs** | Control over single frames | Reading MP4 files needs an extra library | Preview, if the first choice is too inaccurate |
-| **FFmpeg in WebAssembly** | FFmpeg inside the browser engine | Memory limits with long recordings | Not planned |
+| **FFmpeg in WebAssembly** | FFmpeg inside the browser engine | Slower encoding, and limited memory of its own | Not planned |
 | **Native FFmpeg** | Many formats, depending on the build | Must be packaged for each system | Final export |
 
 <!-- @gap 2 -->
@@ -390,7 +390,7 @@ There are two different jobs here. Preview must react quickly when the user pres
 
 For preview I start with the simplest option: normal video elements for the picture, and the Web Audio API to mix voices and set the gain. The risk is that several players drift apart. If my prototype shows that, WebCodecs gives me control over single frames, at the cost of much more code.
 
-FFmpeg also exists as a WebAssembly version for the browser, but memory limits make it a poor fit for long recordings.
+FFmpeg also exists as a WebAssembly version for the browser. Large files are not ruled out, but according to its documentation encoding is several times slower than native, and its own memory is limited. For long episodes I prefer the native program.
 
 For export I plan to use native FFmpeg on the user's computer.
 
@@ -417,7 +417,7 @@ This comparison is based on documentation. I have not measured these options mys
 | **Audio input** | WAV, MP3, M4A | PCM, MP3, AAC | Proposed |
 | **Sound inside a video** | Same as video input | Each audio stream can be chosen on its own | Proposed |
 | **Video output** | MP4 | H.264 at 1920 × 1080, AAC at 48 kHz stereo | Proposed |
-| **Voice-only output** | WAV | PCM at 48 kHz stereo | Proposed |
+| **Voice-only output** | WAV | 24-bit PCM at 48 kHz stereo | Proposed |
 
 <!-- @gap 2 -->
 
@@ -544,7 +544,7 @@ One recording stays in place. The user finds a clap or another sound that both d
 
 ### _2. Move the other one_
 
-The user drags it until the claps line up, or enters the offset as a number. Waveforms make the clap easier to see.
+The user drags it until the claps line up, or enters the offset as a number. Waveforms are an optional aid, planned later.
 
 <!-- @col-break -->
 
@@ -561,7 +561,7 @@ The user first chooses a reference recording that stays in place, here Camera A.
 
 In Camera A the clap is at 10 seconds. In Camera B the same clap is at 6.8 seconds. So Camera B has to move by 3.2 seconds, and that is its offset. It is the same formula as before, solved for the offset.
 
-The user can drag the recording or type the number. I also plan to show waveforms, because a clap is a clear peak and much easier to find by eye.
+The user can drag the recording or type the number. As a later enhancement, I would like to show waveforms, because a clap is a clear peak and easier to find by eye. The required method works without them.
 
 At the end the user plays both recordings together and corrects the offset if something sounds wrong. The user makes the decision, not the application.
 -->
@@ -730,7 +730,7 @@ The top row says which camera is visible. The second row is the framing. Each ca
 
 The two lower rows are the microphones. They can play at the same time, and each has its own gain, meaning its volume. Microphone A starts at 0.8 seconds, because that is when its recording begins. The first moment of this example is therefore silent. That is allowed, but the application shows a warning.
 
-Sound recorded inside a camera file can be used in the same way.
+Sound recorded inside a camera file can be used in the same way. If several loud voices add up to more than the output can hold, the sum is limited and the user sees a clipping warning. The application does not change the volume by itself.
 
 Picture and sound are chosen separately. We can watch the guest listen while we hear the host speak.
 
@@ -866,7 +866,7 @@ block-beta
 
 ### _What still works_
 
-The unfinished project can be saved. Voice-only export ignores cameras, but audio problems would block it.
+The unfinished project can be saved and previewed. Voice-only export ignores cameras, but audio problems would block it.
 
 <!-- @columns -->
 
@@ -877,7 +877,9 @@ In this example the editor forgot to choose a camera for the last six seconds. T
 
 Instead, it names the exact interval, explains what to do, and takes the user there. The project can still be saved, but the video cannot be exported until this is fixed.
 
-The checks depend on the type of output. Voice-only export ignores camera and framing problems, so this one does not block it. It still has its own checks. A missing microphone recording that is used in the episode, for example, would block it.
+The checks run in three steps. First, is the saved project itself usable? Then, is the edit complete at every kept moment? Last, can this output be created from these files at this destination? Only then are the pieces rendered.
+
+The checks also depend on the type of output. Voice-only export ignores camera and framing problems, so this one does not block it. It still has its own checks. A missing microphone recording that is used in the episode, for example, would block it.
 
 When the project has no errors, we can export it. First, let us look at how the preview plays it.
 -->
@@ -1003,13 +1005,13 @@ Trims each segment, resets its time, crops and scales, sets gain, mixes, then jo
 
 ### _Limit of the check_
 
-A complete file can still show the wrong camera. That is what the tests with known recordings are for.
+These checks do not decode every frame or prove that the edit is right. Tests with known recordings do that.
 
 <!-- @col-break -->
 
 ### _An older episode_
 
-The user is asked before a file is replaced. The swap is the last step, so a failed export should leave the old file in place.
+The user is asked before it is replaced, and the swap is the last step. An original recording can never be replaced.
 
 <!-- @columns -->
 
@@ -1020,9 +1022,9 @@ FFmpeg does not understand podcasts or participants. My application has to trans
 
 The result is first written to a temporary file. FFprobe then checks that it can be read, has the expected streams, and has about the right length. Only then does it get its final name.
 
-This check has a limit. It can show that the file is complete, but not that every camera change is correct. That is the job of my tests.
+This check has a limit. It shows that the file can be read and has the expected streams and length. It does not decode every frame, and it cannot tell whether every camera change is correct. That is the job of my tests.
 
-If something fails, for example because the disk is full, the user sees the reason. The temporary file is removed and the project is not changed. An older episode is replaced only after the user agrees, and only in the last step. I still have to test how this final rename behaves on the operating system I choose.
+If something fails, for example because the disk is full, the user sees the reason. The temporary file is removed and the project is not changed. An older episode is replaced only after the user agrees, and only in the last step. An original recording is never accepted as the destination, even if the user confirms it. I still have to test how the final rename behaves on the operating system I choose.
 
 The user can also export only the voices, with the same cuts and the same mix.
 -->
@@ -1136,7 +1138,7 @@ block-beta
 
 ### _Speaker activity_
 
-The sound level or voice detection shows when each microphone contains speech. It does not identify people.
+The sound level shows activity, not always speech. Voice detection can estimate speech. Neither identifies people.
 
 <!-- @col-break -->
 

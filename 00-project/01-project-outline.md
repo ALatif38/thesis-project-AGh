@@ -188,7 +188,7 @@ File inspection is not named separately in the assignment, but import and valida
 
 | Category | Features | Named in the assignment? |
 |---|---|---|
-| **Enhancements planned with the baseline** | Linking moved files again, export progress and cancellation. Smaller preview copies, if tests show they are needed | No. Needed for reliable reopening, preview and export |
+| **Enhancements planned with the baseline** | Linking moved files again, export progress and cancellation, clipping warning. Smaller preview copies, if tests show they are needed | No. Needed for reliable reopening, preview and export |
 | **Other usability enhancements** | Waveforms, undo and redo, automatic saving | No |
 | **Optional research extensions** | Synchronisation by cross-correlation | Yes, as optional |
 | | Speaker activity analysis, suggested camera changes, suggested removal of silence | No |
@@ -288,7 +288,7 @@ The project is feasible because existing tools perform the demanding media proce
 | **Large files, high CPU and memory use** | Process files in parts and outside the interface process | Smaller preview copies and documented limits |
 | **Input formats vary** | Inspect every file at import and test a defined list | Reject unsupported files with a clear reason |
 | **Operating systems behave differently** | Develop and test on one baseline system first | State support only for tested systems |
-| **Mixing is too loud or differs in the export** | Use one mixing rule for preview and export | Clipping warning, and the user lowers the gain |
+| **Mixing is too loud or differs in the export** | Use one mixing rule for preview and export | The sum is limited at full scale, clipping is shown, and the user lowers the gain |
 | **Rendering fails or is interrupted** | Validate first, render to a temporary file, and check it | Keep the project, remove the temporary file, and explain the reason |
 | **The scope grows** | Finish the required baseline first | Leave out enhancements and extensions, never official requirements |
 
