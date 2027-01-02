@@ -1,11 +1,12 @@
+---
+name: Abdellatif Rabah Gherbi
+neptun: AM0MKL
+id: 2026-LG-01
+github: https://github.com/ALatif38/thesis-project-AGh
+supervisor: Gergely Laborci
+---
 
----
-name: "Abdellatif Rabah Gherbi"
-neptun: "AM0MKL"
-project_id: "2026-LG-01"
-project_title: "Multitrack Podcast Video Editor"
-supervisor: "Gergely Laborci"
----
+
 
 # Project Application
 
