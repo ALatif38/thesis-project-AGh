@@ -1,6 +1,6 @@
 ---
 project_outline: "[[00-project/01-project-outline]]"
-title: "Multitrack Podcast Video Editor: Presentation 2"
+title: "Multitrack Podcast Video Editor; Technical Specifications"
 ---
 
 <!-- @slide 01 Title -->
