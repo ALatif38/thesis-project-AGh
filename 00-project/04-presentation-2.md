@@ -1109,8 +1109,8 @@ Illustration of the idea. Nothing changes until the user confirms it.
 %%{init: {"block": {"padding": 8.8}}}%%
 block-beta
   columns 18
-  b1["Mic A, host"]:3 b2["host speaks"]:6 b3["quiet"]:4 b4["quiet"]:2 b5["host speaks"]:3
-  b6["Mic B, guest"]:3 b7["quiet"]:6 b8["guest speaks"]:4 b9["quiet"]:2 b10["quiet"]:3
+  b1["Mic A, host"]:3 b2["host active"]:6 b3["quiet"]:4 b4["quiet"]:2 b5["host active"]:3
+  b6["Mic B, guest"]:3 b7["quiet"]:6 b8["guest active"]:4 b9["quiet"]:2 b10["quiet"]:3
   b11["Suggestion"]:3 b12["Camera A"]:6 b13["Camera B"]:4 b14["cut pause?"]:2 b15["Camera A"]:3
   classDef camA fill:#6CC5BC,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
   classDef camB fill:#AB9DEB,stroke:#0F172A,stroke-width:3px,color:#161D27,rx:7px,ry:7px
@@ -1144,7 +1144,7 @@ The sound level shows activity, not always speech. Voice detection can estimate 
 
 ### _Camera changes_
 
-If only the guest speaks, the guest’s camera is suggested. A minimum shot length avoids restless switching.
+If only the guest seems to speak, the guest’s camera is suggested. A minimum shot length avoids restless switching.
 
 <!-- @col-break -->
 

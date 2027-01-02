@@ -27,8 +27,6 @@ Supervisor: Gergely Laborci
 Project ID: 2026-LG-01  
 Presentation 1
 
-**Planned design, not implemented software**
-
 ***
 
 <!-- @set-align left -->
@@ -51,6 +49,8 @@ Presentation 1
 
 <!-- @callout success -->
 > **OUTPUT:** One synchronized video, or voice-only audio
+
+**Planned design, not implemented software**
 
 <!-- Speaker notes
 Hello, my name is Abdellatif Rabah Gherbi. My project is the Multitrack Podcast Video Editor, and my supervisor is Gergely Laborci.
